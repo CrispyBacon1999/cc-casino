@@ -246,6 +246,11 @@ function Play:touch(seat, x, y)
   if self.phase ~= "betting" then return refuse("Betting is closed") end
   local why
 
+  -- Before an update, new bets already placed are still rolled, and bets that
+  -- are up can still come down.
+  if t.draining and (area and not seat.taking or hit and (hit.id == "again" or hit.id == "undo" and not next(seat.new))) then
+    return refuse(t.draining)
+  end
   if area and seat.taking then
     why = self:offline() or self:take(seat, area)
     seat.focus = area
@@ -477,6 +482,17 @@ function Play:draw(due)
   t.displayDirty = nil
 end
 
+-- Can this computer restart without interrupting anyone? false and why if not.
+-- Bets that are up don't matter: they're saved, and carry on afterwards.
+function Play:idle()
+  if self.phase ~= "betting" or self.t.money.st.round then return false, "the dice are being rolled" end
+  for _, seat in ipairs(self.t.seats) do
+    if next(seat.new) then return false, "bets are being placed" end
+  end
+  if not self.t.money:settled() then return false, "payments aren't finished" end
+  return true
+end
+
 function Play:status()
   local seated, up = 0, 0
   for _, s in ipairs(self.t.seats) do if s.card then seated = seated + 1 end end
@@ -541,7 +557,8 @@ function Play:betting()
         allReady = allReady and seat.ready
       end
     end
-    local active = anyNew or next(t.money.st.players) ~= nil
+    -- before an update, bets that are only staying up wait for it
+    local active = anyNew or not t.draining and next(t.money.st.players) ~= nil
     if not anyNew then t:applySettings() end
 
     if not active then

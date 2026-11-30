@@ -110,6 +110,10 @@ function Play:touch(seat, x, y)
   local why = self:blocked(seat)
   if why then return refuse(why) end
 
+  -- before an update, bets already placed are still played
+  if t.draining and (id or hit.id == "again" or hit.id == "undo" and not next(seat.stakes)) then
+    return refuse(t.draining)
+  end
   if id or hit.id == "again" then
     local stakes = id and copy(seat.stakes) or copy(seat.last)
     if id then stakes[id] = (stakes[id] or 0) + seat.chip end
@@ -299,6 +303,16 @@ function Play:draw(due)
     if self.glow then d:color(Theme.C.glow, self.glow) end
   end
   t.displayDirty = nil
+end
+
+-- Can this computer restart without interrupting anyone? false and why if not.
+function Play:idle()
+  if self.phase ~= "betting" or self.t.money.st.round then return false, "a round is being played" end
+  for _, seat in ipairs(self.t.seats) do
+    if next(seat.stakes) then return false, "bets are being placed" end
+  end
+  if #self.t.money.st.late > 0 then return false, "a late bet is being refunded" end
+  return true
 end
 
 function Play:status()

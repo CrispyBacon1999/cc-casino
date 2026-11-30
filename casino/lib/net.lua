@@ -153,6 +153,13 @@ function Client:do_(tag, op)
   return self:wait(tag)
 end
 
+-- Is every money request finished and dealt with? false and why if not.
+function Client:idle()
+  if #self.box.queue > 0 then return false, "waiting for the bank to finish a payment" end
+  if next(self.box.done) then return false, "a payment isn't finished" end
+  return true
+end
+
 -- task: match replies to waiting requests
 function Client:receiver()
   while true do

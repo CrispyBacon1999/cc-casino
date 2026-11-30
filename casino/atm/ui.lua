@@ -6,6 +6,7 @@ local Cards = require("casino.atm.cards")
 local Net = require("casino.lib.net")
 local Sched = require("casino.lib.sched")
 local Conf = require("casino.lib.conf")
+local Updater = require("casino.lib.updater")
 
 local Atm = {}
 
@@ -13,6 +14,9 @@ local Atm = {}
 local PALETTE = { ["0"] = 0xF4F1E8, ["1"] = 0xD9A441, ["4"] = 0xFFD877, ["5"] = 0x4FC37A, ["7"] = 0x2A3550,
   ["8"] = 0x9AA7C2, ["9"] = 0x3D7BD9, ["e"] = 0xE0564F, ["f"] = 0x0E1526 }
 local BG, PANEL, TEXT, DIM, GOLD, BRIGHT, GREEN, RED, BLUE = "f", "7", "0", "8", "1", "4", "5", "e", "9"
+
+-- buttons that start something, so they're blocked before an update
+local STARTS = { activate = true, newcard = true, deposit = true, cashout = true, pay = true }
 
 local function commas(n)
   local s = ("%d"):format(n)
@@ -38,6 +42,10 @@ function Atm.run(node)
   local making = false             -- true while making a free card
   local cardsLeft, cardNote        -- the card chest, from the watch task
   local busy, job = true, nil      -- busy until any unfinished transaction is done
+
+  local draining = false           -- true before an update: nothing new can start
+  local touchedAt = -math.huge     -- the last touch, or when the card changed
+  local LEFT = 60                  -- seconds without a touch before a card counts as forgotten
 
   local function redraw() os.queueEvent("casino_atm") end
 
@@ -176,6 +184,7 @@ function Atm.run(node)
     card, cardErr = Card.read(dev.drive)
     if (card and card.id) ~= was then
       account, page, entry = nil, "home", 0
+      touchedAt = os.clock()
       if not busy then message = nil end
       os.queueEvent("casino_card")
     end
@@ -220,14 +229,24 @@ function Atm.run(node)
     end
   end
 
+  local updater = Updater.new({
+    drain = function(on) draining = on; redraw() end,
+    safe = function()
+      -- when it isn't busy, staging is empty and nothing is unfinished
+      if busy or job or cashier.st.tx then return false, "a transaction isn't finished" end
+      if card and os.clock() - touchedAt < LEFT then return false, "someone is using it" end
+      return client:idle()
+    end })
+
   local function hello()
     while true do
       local list = {}
       for item, count in pairs(stock or {}) do list[#list + 1] = { item = item, count = count } end
       table.sort(list, function(a, b) return a.item < b.item end)
-      client:call({ op = "hello", stock = #list > 0 and list or nil, version = dofile("/casino/version.lua"),
+      local r = client:call({ op = "hello", update = updater:report(), stock = #list > 0 and list or nil, version = dofile("/casino/version.lua"),
         note = busy and cashier.status or (not stock and "Can't reach the vault")
           or #list > 0 and cardNote or nil }) -- an empty vault is the bigger problem
+      if r then updater:reply(r) end
       redraw()
       sleep(5)
     end
@@ -301,10 +320,11 @@ function Atm.run(node)
         if hit then
           -- check the card again: it may have been swapped a moment ago
           local now = Card.read(dev.drive)
+          touchedAt = os.clock()
           if hit.id ~= "ok" and (now and now.id) ~= (card and card.id) then
             readCard()
-          elseif hit.off then
-            screen.toast = hit.off
+          elseif hit.off or draining and STARTS[hit.id] then
+            screen.toast = hit.off or "Updating. Back in a minute."
             toastTimer = os.startTimer(2)
           else
             screen.toast = nil
@@ -347,6 +367,7 @@ function Atm.run(node)
   Sched.spawn("watch", watch)
   Sched.spawn("hello", hello)
   Sched.spawn("worker", worker)
+  Sched.spawn("updater", function() updater:run() end)
   if cards then Sched.spawn("cards", function() cards:watch() end) end
   Sched.spawn("menu", localMenu)
   Sched.run()

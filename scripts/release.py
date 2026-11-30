@@ -88,7 +88,7 @@ def bundle(build, commit):
         bodies.append(body)
     header = json.dumps({"build": build, "version": version, "commit": commit, "minBank": min_bank,
                          "packages": packages, "files": files}, sort_keys=True, separators=(",", ":")).encode()
-    return b"CASINO1 %d\n" % len(header) + header + b"".join(bodies), version
+    return b"CASINO1 %d\n" % len(header) + header + b"".join(bodies), version, min_bank
 
 
 def web_installer(entry):
@@ -118,7 +118,7 @@ def unpack(data):
 def main():
     build, commit = int(sys.argv[1]), sys.argv[2]
     assert build > 0, "only GitHub Actions makes numbered builds"
-    data, version = bundle(build, commit)
+    data, version, min_bank = bundle(build, commit)
     header, files = unpack(data)
     for path, body in files.items():
         want = read(path)
@@ -130,7 +130,8 @@ def main():
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
     (dist / "casino.bundle").write_bytes(data)
-    entry = {"build": build, "version": version, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    entry = {"build": build, "version": version, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+             "minBank": min_bank}
     (dist / "get.lua").write_text(web_installer(entry))
     (dist / "build.json").write_text(json.dumps(entry) + "\n")
     subprocess.run([sys.executable, "sim/casino/make_bundle.py", str(build)], cwd=ROOT, check=True)

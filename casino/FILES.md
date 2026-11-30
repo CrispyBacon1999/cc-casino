@@ -25,6 +25,7 @@ Files to install:
 - `/casino/bank/console.lua`
 - `/casino/bank/dashboard.lua`
 - `/casino/bank/ledger.lua`
+- `/casino/bank/rollout.lua`
 - `/casino/bank/server.lua`
 - `/casino/build.lua`
 - `/casino/config.default.lua`
@@ -41,6 +42,7 @@ Files to install:
 - `/casino/lib/sha256.lua`
 - `/casino/lib/store.lua`
 - `/casino/lib/ui.lua`
+- `/casino/lib/updater.lua`
 - `/casino/main.lua`
 - `/casino/setup.lua`
 - `/casino/startup.lua`
@@ -92,6 +94,7 @@ Files to install:
 - `/casino/lib/sha256.lua`
 - `/casino/lib/store.lua`
 - `/casino/lib/ui.lua`
+- `/casino/lib/updater.lua`
 - `/casino/main.lua`
 - `/casino/setup.lua`
 - `/casino/startup.lua`
@@ -137,6 +140,7 @@ Files to install:
 - `/casino/lib/sha256.lua`
 - `/casino/lib/store.lua`
 - `/casino/lib/ui.lua`
+- `/casino/lib/updater.lua`
 - `/casino/main.lua`
 - `/casino/play/roulette.lua`
 - `/casino/setup.lua`
@@ -188,6 +192,7 @@ Files to install:
 - `/casino/lib/sha256.lua`
 - `/casino/lib/store.lua`
 - `/casino/lib/ui.lua`
+- `/casino/lib/updater.lua`
 - `/casino/main.lua`
 - `/casino/play/craps.lua`
 - `/casino/setup.lua`
@@ -240,6 +245,7 @@ Files to install (`book.lua` is also in the Craps package, and both games can sh
 - `/casino/lib/sha256.lua`
 - `/casino/lib/store.lua`
 - `/casino/lib/ui.lua`
+- `/casino/lib/updater.lua`
 - `/casino/main.lua`
 - `/casino/play/blackjack.lua`
 - `/casino/setup.lua`

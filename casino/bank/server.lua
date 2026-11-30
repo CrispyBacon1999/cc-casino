@@ -1,5 +1,6 @@
 -- Answers signed requests from enrolled computers.
 local Net = require("casino.lib.net")
+local Bundle = require("casino.lib.bundle")
 
 local Server = {}
 Server.__index = Server
@@ -19,9 +20,24 @@ function READS.balance(self, _, body)
   return { ok = true, bal = a.bal, name = a.name, frozen = a.frozen, replaced = a.movedTo ~= nil }
 end
 
+local STATES = { current = true, downloading = true, ready = true, waiting = true, restarting = true, trial = true, failed = true }
+
+-- what a computer says about its updates, or nil if it's too old to say
+local function updateInfo(u)
+  if type(u) ~= "table" or not Bundle.int(u.build) or not Bundle.int(u.startup) or not STATES[u.state] then return nil end
+  local packages = {}
+  for i, p in ipairs(type(u.packages) == "table" and u.packages or {}) do
+    if i > 8 then break end
+    packages[i] = short(p, 16)
+  end
+  return { build = u.build, startup = u.startup, state = u.state, err = short(u.err, 100), packages = packages,
+    target = Bundle.int(u.target) and u.target or nil, try = Bundle.int(u.try) and u.try or nil, held = u.held == true }
+end
+
 -- check-in: what the computer runs, its ATM stock, and (in the reply) its table settings
 function READS.hello(self, id, body)
-  local info = { at = os.clock(), tables = {}, stock = {}, note = short(body.note, 60), version = short(body.version, 12) }
+  local info = { at = os.clock(), tables = {}, stock = {}, note = short(body.note, 60), version = short(body.version, 12),
+    update = updateInfo(body.update) }
   local settings = {}
   for i, t in ipairs(type(body.tables) == "table" and body.tables or {}) do
     if i > 8 then break end
@@ -39,7 +55,9 @@ function READS.hello(self, id, body)
     end
   end
   self.seen[id] = info
-  return { ok = true, settings = settings }
+  local update, hold
+  if self.rollout and info.update then update, hold = self.rollout:replyFor(id) end
+  return { ok = true, settings = settings, update = update, hold = hold }
 end
 
 -- reply message for a request, or nil to ignore it

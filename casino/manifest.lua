@@ -6,7 +6,7 @@ local SHARED = {
   "casino/version.lua", "casino/build.lua", "casino/config.default.lua", "casino/startup.lua", "casino/main.lua", "casino/setup.lua",
   "casino/lib/store.lua", "casino/lib/net.lua", "casino/lib/rng.lua", "casino/lib/sched.lua", "casino/lib/sha256.lua",
   "casino/lib/conf.lua", "casino/lib/prompt.lua", "casino/lib/keydisk.lua",
-  "casino/lib/bundle.lua", "casino/lib/installer.lua",
+  "casino/lib/bundle.lua", "casino/lib/installer.lua", "casino/lib/updater.lua",
 }
 -- monitors and player cards: the ATM and every table
 local SCREEN = { "casino/lib/pix.lua", "casino/lib/ui.lua", "casino/lib/card.lua",
@@ -24,7 +24,7 @@ local TABLE = { "casino/table/runtime.lua", "casino/table/client.lua", "casino/t
 M.packages = {
   bank = { role = "bank", title = "Bank", data = 1, reads = 1, groups = { SHARED, {
     "casino/bank/ledger.lua", "casino/bank/server.lua", "casino/bank/console.lua",
-    "casino/bank/dashboard.lua", "casino/lib/pix.lua", "casino/lib/ui.lua", "casino/lib/devices.lua",
+    "casino/bank/dashboard.lua", "casino/bank/rollout.lua", "casino/lib/pix.lua", "casino/lib/ui.lua", "casino/lib/devices.lua",
     "casino/table/widgets.lua",
   } } },
   atm = { role = "atm", title = "ATM", data = 1, reads = 1, groups = { SHARED, SCREEN, {

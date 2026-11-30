@@ -10,6 +10,7 @@ local Net = require("casino.lib.net")
 local Rng = require("casino.lib.rng")
 local Sched = require("casino.lib.sched")
 local Conf = require("casino.lib.conf")
+local Updater = require("casino.lib.updater")
 
 local Runtime = {}
 
@@ -250,6 +251,14 @@ function Table:applySettings()
   end
 end
 
+-- Stop new bets before an update, or allow them again. This isn't the table's
+-- open/closed setting, so a table that was closed on purpose stays closed.
+function Table:drain(on)
+  self.draining = on and "Updating. Back in a minute." or nil
+  self:dirty()
+  self.play:wake()
+end
+
 function Table:spawn()
   Sched.spawn(self.name .. " screens", function() self:render() end)
   Sched.spawn(self.name .. " touches", function() self:ui() end)
@@ -266,7 +275,7 @@ end
 
 ---------------------------------------------------------------- whole computer
 
-local function hello(client, tables)
+local function hello(client, tables, updater)
   local version = dofile("/casino/version.lua")
   while true do
     local list, note = {}, client.fault
@@ -277,7 +286,9 @@ local function hello(client, tables)
         if not note and not s.screen:ready() then note = ("%s: seat %d's screen is missing or too small"):format(t.title, s.i) end
       end
     end
-    local r = client:call({ op = "hello", tables = list, version = version, note = note })
+    local r = client:call({ op = "hello", tables = list, version = version, note = note,
+      update = updater:report() })
+    if r then updater:reply(r) end
     if r and type(r.settings) == "table" then
       for _, t in ipairs(tables) do t:newSettings(r.settings[t.name]) end
     end
@@ -316,10 +327,20 @@ function Runtime.run(node)
   local ctx = { cfg = cfg, client = client, rng = Rng.open("/casino_data/rng.dat", node.key) }
   local tables = {}
   for i, def in ipairs(node.tables) do tables[i] = Runtime.newTable(def, ctx) end
+  local updater = Updater.new({
+    drain = function(on) for _, t in ipairs(tables) do t:drain(on) end end,
+    safe = function()
+      for _, t in ipairs(tables) do
+        local ok, why = t.play:idle()
+        if not ok then return false, t.title .. ": " .. why end
+      end
+      return client:idle()
+    end })
   Net.openModem()
   Sched.spawn("receiver", function() client:receiver() end)
   Sched.spawn("sender", function() client:sender() end)
-  Sched.spawn("hello", function() hello(client, tables) end)
+  Sched.spawn("hello", function() hello(client, tables, updater) end)
+  Sched.spawn("updater", function() updater:run() end)
   for _, t in ipairs(tables) do t:spawn() end
   Sched.spawn("menu", function() menu(client, tables, cfg) end)
   Sched.run()

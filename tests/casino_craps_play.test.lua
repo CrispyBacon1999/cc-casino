@@ -576,3 +576,26 @@ T.test("every craps sound is a real note, and touches match the drawn areas", fu
   end
   T.eq(V.betAt("line", 1, 1), nil)
 end)
+
+T.test("before an update: bets that are up stay up with no rolls, then carry on", function()
+  t = newTable(); plan(2, 4, 3, 3)
+  play(function()
+    phase("betting"); insert(1, 1)
+    local seat = t.seats[1]
+    press(1, "chip5"); bet(1, "pass"); bet(1, "place8")
+    t:drain(true)
+    bet(1, "field"); T.contains(seat.toast, "Updating"); T.eq(seat.new, { pass = 5, place8 = 6 })
+    T.eq(t.play:idle(), false)
+    press(1, "ready"); phase("roll"); T.eq(t.play:idle(), false)
+    phase("betting") -- 6: the point
+    agree(); T.eq(t.play:idle(), true); T.eq(up("d1"), { pass = 5, place8 = 6 })
+    sleep(30); T.eq(t.play.phase, "betting"); T.eq(t.play.point, 6); T.eq(t.play:idle(), true)
+    press(1, "remove"); bet(1, "place8"); agree()
+    T.eq(up("d1"), { pass = 5 }); T.eq(t.play:idle(), true)
+    press(1, "again"); T.eq(seat.new, {})
+    t:drain(false)
+    phase("result", 40) -- 6: made
+    phase("betting"); agree()
+    T.eq(up("d1"), {}); T.eq(B.bal.d1, 1005)
+  end)
+end, { timeout = 200 })
