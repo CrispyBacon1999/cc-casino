@@ -557,12 +557,18 @@ T.test("before an update: no new bets, but a hand can be finished", function()
     press(1, "stand")
     phase("result", 60); phase("betting"); agree()
     T.eq(t.play:idle(), true)
-    press(1, "again"); T.contains(t.seats[1].toast, "Updating"); T.eq(t.seats[1].bet, 0)
-    press(2, "bet"); T.contains(t.seats[2].toast, "Updating"); T.eq(t.seats[2].bet, 0)
+    for i = 1, 2 do shows(i, "Updating. Back in a minute."); shows(i, "Your credits are safe") end
+    T.eq(t.play:displayState().banner, { "TABLE", "UPDATE" })
+    -- a touch on a button that was on the screen a moment ago
+    t.seats[1].screen.buttons = { { id = "again", x = 1, y = 1, w = 99, h = 99 } }
+    tap(1, 2, 2); T.contains(t.seats[1].toast, "Updating"); T.eq(t.seats[1].bet, 0)
     t:drain(false)
     press(2, "bet"); T.eq(t.seats[2].bet, 1); T.eq(t.play:idle(), false)
     t:drain(true)
+    T.eq(t.play:state(t.seats[2]).locked, nil, "a player with a bet keeps their buttons")
     press(2, "clear"); T.eq(t.play:idle(), true)
-    press(2, "undo"); T.eq(t.seats[2].bet, 0); T.eq(t.play:idle(), true)
+    shows(2, "Updating. Back in a minute.")
+    t.seats[2].screen.buttons = { { id = "undo", x = 1, y = 1, w = 99, h = 99 } }
+    tap(2, 2, 2); T.eq(t.seats[2].bet, 0); T.eq(t.play:idle(), true)
   end)
 end, { timeout = 120 })

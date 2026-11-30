@@ -288,7 +288,9 @@ T.test("updater: a signed reply passes the health check, and an undone build isn
   u:reply({ update = copy(want, { apply = true }) })
   for _ = 1, 3 do u:step() end
   local r = u:report()
-  T.eq({ r.state, r.err, r.target, r.try }, { "failed", "it crashed", 2, 1 })
+  T.eq({ r.state, r.err, r.target, r.try }, { "failed", "it kept crashing: it crashed", 2, 1 })
+  T.eq(r.undone, true)
+  T.eq(r.data, { roulette = 1 })
   T.eq(#web.asked, asked)
   u:reply({ update = copy(want, { try = 2 }) })
   u:step()
@@ -574,6 +576,74 @@ T.test("rollout: channels for single computers, older builds, and builds that ne
   T.eq(select(2, R:plan("stable")).targets, { "7" })
 end)
 
+T.test("rollout: says whether a build can be undone, and never guesses yes", function()
+  newRollout()
+  local e = R.channels.stable
+  local function undo() return select(2, R:plan("stable")).undo end
+  local function report(id, packages, data) seen[id].update.packages, seen[id].update.data = packages, data end
+  T.eq(undo(), "unknown", "the list doesn't say")
+  e.data = { bank = 1, atm = 1, roulette = 1, craps = 2 }
+  bankU.report = function(self) return { build = self.build, state = self.status, startup = 2, packages = { "bank" }, data = { bank = 1 } } end
+  report("5", { "roulette" }, { roulette = 1 })
+  report("6", { "atm" }, { atm = 1 })
+  T.eq(undo(), "unknown", "7 didn't say")
+  report("7", { "roulette" }, { roulette = 1 })
+  T.eq(undo(), "yes")
+  report("7", { "roulette", "craps" }, { roulette = 1, craps = 2 })
+  T.eq(undo(), "yes")
+  report("7", { "roulette", "craps" }, { roulette = 1, craps = 1 })
+  T.eq(undo(), "no")
+  report("7", { "blackjack" }, { blackjack = 1 })
+  T.eq(undo(), "unknown", "the list doesn't include it")
+  report("7", {}, {})
+  T.eq(undo(), "unknown")
+  report("7", { "roulette" }, { roulette = 1 })
+  seen["5"] = nil
+  T.eq(undo(), "unknown", "one that's never checked in")
+end)
+
+T.test("rollout: the first computer is online, and if none are, the first one back goes first", function()
+  newRollout()
+  T.eq(R:pickFirst({ "5", "6", "7" }), "5")
+  offline["5"] = true
+  T.eq(R:pickFirst({ "5", "6", "7" }), "7", "a table before an ATM")
+  offline["7"] = true
+  T.eq(R:pickFirst({ "5", "6", "7" }), "6")
+  offline["6"] = true
+  T.eq(begin(), true)
+  T.eq(R.st.rollout.first, nil)
+  ready("bank")
+  tick()
+  bankDone()
+  bankU.status = "current"
+  tick()
+  T.eq(step(), "first")
+  clock = clock + 5000
+  for _ = 1, 3 do tick() end
+  T.eq(R.st.rollout.stopped, nil, "it waits as long as it takes")
+  T.eq(applying(), "")
+  offline["7"] = nil
+  tick()
+  T.eq(applying(), "7")
+  done("7")
+  tick()
+  T.eq(step(), "check", "you still check it")
+  offline["5"] = nil
+  tick()
+  T.eq(applying(), "")
+  -- only the bank needed it
+  newRollout()
+  for _, id in ipairs({ "5", "6", "7" }) do done(id) end
+  T.eq(begin(), true)
+  ready("bank")
+  tick()
+  bankDone()
+  bankU.status = "current"
+  tick()
+  tick()
+  T.eq(step(), "done")
+end)
+
 T.test("rollout: the channel list is checked, and a failed check keeps the last one", function()
   newRollout()
   local body
@@ -587,11 +657,16 @@ T.test("rollout: the channel list is checked, and a failed check keeps the last 
   body = "{not json"
   T.eq(R:check(), false)
   T.eq(R.channels.stable.build, 2)
-  body = textutils.serializeJSON({ stable = { build = 9, version = "1.0", size = 10, sha256 = HASH:upper() },
+  body = textutils.serializeJSON({ stable = { build = 9, version = "1.0", size = 10, sha256 = HASH:upper(), data = { bank = 1 } },
     beta = { build = "9", version = "1.0", size = 10, sha256 = HASH }, evil = { build = 1 },
     nightly = { build = 10, version = "1.0", size = 10, sha256 = "../" .. HASH } })
   T.eq(R:check(), true)
-  T.eq(R.channels, { stable = { build = 9, version = "1.0", size = 10, sha256 = HASH, minBank = 0 } })
+  T.eq(R.channels, { stable = { build = 9, version = "1.0", size = 10, sha256 = HASH, minBank = 0, data = { bank = 1 } } })
+  for _, bad in ipairs({ { bank = "1" }, { bank = 0 }, { 1 }, "x" }) do
+    body = textutils.serializeJSON({ stable = { build = 9, version = "1.0", size = 10, sha256 = HASH, data = bad } })
+    T.eq(R:check(), true)
+    T.eq(R.channels.stable.data, nil)
+  end
   T.eq(R.checkErr, nil)
 end)
 
@@ -609,11 +684,12 @@ T.test("check-ins: only signed requests get instructions, and reports are cleane
     local r = S:handle(m)
     return r and Net.unseal(key, r, "rep", 42)
   end
-  local good = { build = 1, startup = 2, state = "ready", packages = { "atm" }, target = 2, try = 1, held = true, err = ("x"):rep(500) }
+  local good = { build = 1, startup = 2, state = "ready", packages = { "atm" }, data = { atm = 3, other = "x" },
+    target = 2, try = 1, held = true, err = ("x"):rep(500) }
   local r = ask(good)
   T.eq({ r.update.build, r.hold }, { 2, true })
   local info = S.seen["42"].update
-  T.eq({ info.build, info.state, info.held, info.packages, #info.err }, { 1, "ready", true, { "atm" }, 100 })
+  T.eq({ info.build, info.state, info.held, info.packages, info.data, #info.err }, { 1, "ready", true, { "atm" }, { atm = 3 }, 100 })
   -- 0.8.0 computers don't send this, so they get nothing new back
   r = ask(nil)
   T.eq({ r.ok, r.update, r.hold }, { true, nil, nil })

@@ -32,6 +32,8 @@ function Updater.new(o)
   if s and s.phase == "trial" then self.status = "trial"
   elseif s and (s.phase == "failed" or s.phase == "undone") then
     self.status, self.err = "failed", s.why
+    -- the reason can be a long crash report, so keep its first line
+    if s.phase == "undone" then self.err = "it kept crashing: " .. tostring(s.why):match("^[^\n]*") end
   elseif s and s.phase == "staged" then
     self.status = "ready"
   end
@@ -40,11 +42,15 @@ end
 
 -- what a computer tells the bank about itself
 function Updater:report()
-  local packages = {}
-  for name in pairs(self.record.packages) do packages[#packages + 1] = name end
+  local packages, data = {}, {}
+  for name, p in pairs(self.record.packages) do
+    packages[#packages + 1] = name
+    data[name] = p.data or 1
+  end
   table.sort(packages)
   local s = self.saved
-  return { build = self.build, startup = self.startup, packages = packages, state = self.status,
+  return { build = self.build, startup = self.startup, packages = packages, data = data, state = self.status,
+    undone = self.status == "failed" and s ~= nil and s.phase == "undone" or nil,
     err = self.err and self.err:sub(1, 100) or nil, target = s and s.build or self.job and self.job.build,
     try = s and s.try or self.job and self.job.try, held = self:held() }
 end

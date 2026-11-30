@@ -6,8 +6,9 @@
 --   bank     every online table and ATM pauses, then the bank restarts into it
 --   first    the table you chose updates
 --   check    you check that table, then choose Continue
---   rest     the others update, one at a time
---   done     all updated. Ones that were offline update when they come back.
+--   rest     the others update, one at a time. Offline ones update when they
+--            come back, or you can cancel instead of waiting.
+--   done     all updated
 -- It stops at the first failure (`stopped` says why) until you choose Retry.
 local Store = require("casino.lib.store")
 local Bundle = require("casino.lib.bundle")
@@ -45,6 +46,17 @@ local function validEntry(e)
     and e.sha256:find("^%x+$") ~= nil and Bundle.int(e.minBank or 0)
 end
 
+-- each package's data version, or nil if the list doesn't say
+local function dataOf(e)
+  if type(e.data) ~= "table" then return nil end
+  local out = {}
+  for name, d in pairs(e.data) do
+    if type(name) ~= "string" or not Bundle.int(d, 1) then return nil end
+    out[name] = d
+  end
+  return out
+end
+
 -- Ask GitHub which build each channel points to. If it fails, the last known
 -- answer is kept. Returns true, or false and why.
 function Rollout:check()
@@ -52,6 +64,7 @@ function Rollout:check()
   local data, why = self.updater:download(Rollout.URL)
   self.checking = false
   self.checkedAt = os.clock()
+  os.queueEvent("casino_checked")
   local ok, t = pcall(textutils.unserializeJSON, data or "")
   if not data or not ok or type(t) ~= "table" then
     self.checkErr = why or "The channel list is damaged"
@@ -61,7 +74,8 @@ function Rollout:check()
   for _, name in ipairs(Rollout.CHANNELS) do
     if validEntry(t[name]) then
       local e = t[name]
-      found[name] = { build = e.build, version = e.version, size = e.size, sha256 = e.sha256:lower(), minBank = e.minBank or 0 }
+      found[name] = { build = e.build, version = e.version, size = e.size, sha256 = e.sha256:lower(), minBank = e.minBank or 0,
+        data = dataOf(e) }
     end
   end
   self.channels, self.checkErr = found, nil
@@ -155,7 +169,43 @@ function Rollout:plan(channel, first)
     return ("Build %d needs bank build %d or newer. Update the bank first"):format(e.build, e.minBank)
   end
   if first and not inList(targets, first) then return "Computer " .. first .. " isn't in this rollout" end
-  return nil, { entry = e, targets = targets, tables = tables, bank = bank, older = older }
+  local list = { table.unpack(targets) }
+  if bank then list[#list + 1] = "bank" end
+  return nil, { entry = e, targets = targets, tables = tables, bank = bank, older = older,
+    undo = self:canUndo(e, list), first = first or self:pickFirst(targets) }
+end
+
+-- Could this build be undone on these computers? "yes", "no" or "unknown".
+-- An update can only be undone if it doesn't change the saved data's version.
+function Rollout:canUndo(e, ids)
+  local answer = "yes"
+  for _, id in ipairs(ids) do
+    local u = self:info(id)
+    if not u or not e.data or not u.data or #u.packages == 0 then
+      answer = "unknown"
+    else
+      for _, name in ipairs(u.packages) do
+        local was, will = u.data[name], e.data[name]
+        if was and will and was ~= will then return "no" end
+        if not was or not will then answer = "unknown" end
+      end
+    end
+  end
+  return answer
+end
+
+-- The best computer to update first: one that's online, and a table if there
+-- is one. nil if they're all offline.
+function Rollout:pickFirst(targets)
+  local found
+  for _, id in ipairs(targets) do
+    local n = self.ledger.s.nodes[id]
+    if n and not n.revoked and self:online(id) then
+      if n.role == "table" then return id end
+      found = found or id
+    end
+  end
+  return found
 end
 
 -- Start an approved rollout. shown is the build and hash the admin approved;
@@ -168,7 +218,7 @@ function Rollout:start(channel, shown, first, allowOlder)
   if p.older and not allowOlder then return false, "This goes back to an older build" end
   self.st.tries = (self.st.tries or 0) + 1
   self.st.rollout = { build = e.build, version = e.version, size = e.size, sha256 = e.sha256, minBank = e.minBank,
-    channel = channel, bank = p.bank, targets = p.targets, first = first or p.tables[1] or p.targets[1],
+    channel = channel, bank = p.bank, targets = p.targets, first = p.first,
     older = p.older and true or nil, step = "prepare", try = self.st.tries, skip = {} }
   self:changed()
   return true
@@ -343,7 +393,13 @@ function Rollout:step()
     end
 
   elseif r.step == "first" then
-    if not r.first then return self:go("done") end
+    if not r.first then
+      if #r.targets == 0 then return self:go("done") end
+      -- they were all offline: the first one back goes first, and you still check it
+      r.first = self:pickFirst(r.targets)
+      if r.first then self:changed() end
+      return
+    end
     if self:updateOne(r.first) then self:go("check") end
 
   elseif r.step == "rest" or r.step == "done" then

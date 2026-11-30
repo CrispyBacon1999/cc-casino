@@ -323,6 +323,8 @@ function Play:state(seat)
       for id in pairs(bets) do
         if id == self:target(bets, id) and not C.canRemove(bets, id, self.point) then s.canTake[id] = true end
       end
+    elseif t.draining and not next(bets) then s.hint, s.locked = "Your credits are safe", t.draining
+    elseif t.draining and not next(seat.new) then s.hint = "Updating. Your bets stay up"
     elseif why then s.hint = why .. ". Your bets keep playing"
     elseif seat.ready then s.hint = "Ready! Waiting for the other players"
     elseif next(bets) then s.hint = "Add or change bets, then touch READY"
@@ -359,7 +361,7 @@ function Play:drawSeat(seat)
   end
   if title then
     s.title, s.detail = title, detail or ""
-    s.hint = self:offline() or (self.phase == "betting" and "Place your bets" or s.hint)
+    s.hint = self:offline() or (self.phase == "betting" and (self.t.draining or "Place your bets") or s.hint)
     V.seatMessage(screen, s)
   elseif seat.help then
     V.seatHelp(screen, s)
@@ -380,6 +382,7 @@ function Play:displayState()
   if self.phase == "betting" then
     if self:offline() then s.time, s.banner = nil, { "PLEASE WAIT", "BANK", "OFFLINE" }
     elseif not set.open and not s.time then s.banner = { "COME BACK SOON", "TABLE", "CLOSED" }
+    elseif t.draining then s.banner = { "BACK IN A MINUTE", "TABLE", "UPDATE" }
     else s.banner = { "WELCOME", "PLACE A", "BET" } end
   elseif self.phase == "confirm" or self.phase == "void" then
     s.banner = { "PLEASE WAIT", "ASKING", "BANK" }

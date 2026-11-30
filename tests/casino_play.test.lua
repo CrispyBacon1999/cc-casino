@@ -396,12 +396,26 @@ T.test("before an update: no new chips, but bets already placed still play", fun
     T.eq(select(2, t.play:idle()), "a round is being played")
     phase("result"); T.eq(t.play:idle(), false)
     phase("betting"); T.eq(t.play:idle(), true)
-    press(1, "again"); T.contains(seat.toast, "Updating"); T.eq(seat.stakes, {})
+    shows(1, "Updating. Back in a minute."); bet(1, "red"); T.contains(seat.toast, "Updating"); T.eq(seat.stakes, {})
     -- UNDO can't bring back chips after CLEAR
     t:drain(false)
-    bet(1, "black"); t:drain(true); press(1, "clear")
+    bet(1, "black"); t:drain(true)
+    T.eq(t.play:state(seat).locked, nil, "a player with bets keeps their buttons")
+    press(1, "clear")
     T.eq(t.play:idle(), true)
-    press(1, "undo"); T.eq(seat.stakes, {}); T.eq(t.play:idle(), true)
+    sleep(3) -- the message from the last refused touch
+    shows(1, "Updating. Back in a minute."); shows(1, "Your credits are safe")
+    T.eq(t.play:displayState().banner, { "BACK IN A MINUTE", "TABLE", "UPDATE" })
+    -- a touch on a button that was on the screen a moment ago
+    os.queueEvent("monitor_touch", "seat1", 1, 1)
+    seat.screen.buttons = { { id = "undo", x = 1, y = 1, w = 99, h = 99 } }
+    sleep(0.2); T.eq(seat.stakes, {}); T.eq(t.play:idle(), true)
+    remove(1); shows(1, "Updating. Back in a minute."); insert(1, 1)
+    -- a table you closed still shows as closed
+    local open = t.set
+    t:newSettings({ open = false, min = open.min, max = open.max, volume = 1, muted = false, reduced = false }); sleep(0.5)
+    T.eq(t.play:displayState().banner[3], "CLOSED"); shows(1, "This table is closed")
+    t:newSettings(open); sleep(0.5)
     t:drain(false)
     bet(1, "red"); T.eq(seat.stakes, { red = 5 })
     -- it never changes whether the table is open

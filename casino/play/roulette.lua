@@ -173,6 +173,7 @@ function Play:state(seat)
     s.time = self.deadline and (self.held or math.max(0, math.ceil(self.deadline - os.clock())))
     local why = self:blocked(seat)
     if why then s.hint, s.locked = why, why
+    elseif t.draining and not next(seat.stakes) then s.hint, s.locked = "Your credits are safe", t.draining
     elseif seat.ready then s.hint = "Ready! Waiting for the other players"
     elseif next(seat.stakes) then s.hint = "Add more bets, or touch READY"
     else s.hint = "Pick a chip, then touch a number, a line or a box" end
@@ -204,7 +205,7 @@ function Play:drawSeat(seat)
   end
   if title then
     s.title, s.detail = title, detail or ""
-    s.hint = self:blocked(seat) or (self.phase == "betting" and "Place your bets" or s.hint)
+    s.hint = self:blocked(seat) or (self.phase == "betting" and (self.t.draining or "Place your bets") or s.hint)
     V.seatMessage(screen, s)
   elseif seat.help then
     V.seatHelp(screen, s)
@@ -226,6 +227,7 @@ function Play:displayState()
     s.time = self.deadline and (self.held or math.max(0, math.ceil(self.deadline - os.clock())))
     if not t.client:online() or not t.set then s.banner = { "PLEASE WAIT", "BANK", "OFFLINE" }
     elseif not set.open then s.banner = { "COME BACK SOON", "TABLE", "CLOSED" }
+    elseif t.draining then s.banner = { "BACK IN A MINUTE", "TABLE", "UPDATE" }
     else s.banner = { "WELCOME", "PLACE A", "BET" } end
     if s.banner[2] == "BANK" or s.banner[2] == "TABLE" then s.time = nil end
   elseif self.phase == "result" then

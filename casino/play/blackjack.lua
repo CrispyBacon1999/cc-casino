@@ -332,6 +332,7 @@ function Play:state(seat)
   elseif self.phase == "betting" then
     local why = self:blocked()
     if why then s.hint, s.locked = why, why
+    elseif t.draining and seat.bet == 0 then s.hint, s.locked = "Your credits are safe", t.draining
     elseif seat.ready then s.hint = "Ready! Waiting for the other players"
     elseif seat.bet > 0 then s.hint = "Add chips, or touch DEAL"
     else s.hint = "Pick a chip, then touch the circle" end
@@ -355,7 +356,7 @@ function Play:drawSeat(seat)
   end
   if title then
     s.title, s.detail = title, detail or ""
-    s.hint = self:offline() or (self.phase == "betting" and "Place your bets" or s.hint)
+    s.hint = self:offline() or (self.phase == "betting" and (self.t.draining or "Place your bets") or s.hint)
     V.seatMessage(screen, s)
   elseif seat.help then
     V.seatHelp(screen, s)
@@ -376,7 +377,8 @@ function Play:displayState()
     if self.move and self.move.kind == "card" then s.slide = { seat = self.move.seat, f = self.move.f or 0 } end
   elseif self.phase == "betting" then
     if self:offline() then s.time, s.banner = nil, { "BANK", "OFFLINE" }
-    elseif not set.open then s.time, s.banner = nil, { "TABLE", "CLOSED" } end
+    elseif not set.open then s.time, s.banner = nil, { "TABLE", "CLOSED" }
+    elseif t.draining and not s.time then s.banner = { "TABLE", "UPDATE" } end
   elseif self.phase == "void" then
     s.banner = { "RETURNING", "BETS" }
   else

@@ -25,12 +25,15 @@ local STATES = { current = true, downloading = true, ready = true, waiting = tru
 -- what a computer says about its updates, or nil if it's too old to say
 local function updateInfo(u)
   if type(u) ~= "table" or not Bundle.int(u.build) or not Bundle.int(u.startup) or not STATES[u.state] then return nil end
-  local packages = {}
+  local packages, data = {}, {}
   for i, p in ipairs(type(u.packages) == "table" and u.packages or {}) do
     if i > 8 then break end
     packages[i] = short(p, 16)
+    local d = type(u.data) == "table" and u.data[p]
+    data[packages[i]] = Bundle.int(d, 1) and d or nil
   end
-  return { build = u.build, startup = u.startup, state = u.state, err = short(u.err, 100), packages = packages,
+  return { build = u.build, startup = u.startup, state = u.state, err = short(u.err, 100), packages = packages, data = data,
+    undone = u.undone == true or nil,
     target = Bundle.int(u.target) and u.target or nil, try = Bundle.int(u.try) and u.try or nil, held = u.held == true }
 end
 

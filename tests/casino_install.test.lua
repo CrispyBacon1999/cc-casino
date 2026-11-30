@@ -354,11 +354,20 @@ T.test("install: two packages with the same role share files and must match vers
 end)
 
 T.test("install: stopped at any point, it can be run again to finish", function()
+  -- making a disk is slow, so make it once and copy it
+  makeDisk("bank"); newBox(); install()
+  for _, d in ipairs({ "/fd", "/box" }) do
+    fs.delete(d .. "_start")
+    fs.copy(d, d .. "_start")
+  end
   local at, crashes, mixes = 0, 0, 0
   while true do
     at = at + 1
-    sleep(0) -- this makes dozens of disks, so it has to pause
-    makeDisk("bank"); newBox(); install()
+    sleep(0)
+    for _, d in ipairs({ "/fd", "/box" }) do
+      fs.delete(d)
+      fs.copy(d .. "_start", d)
+    end
     put("/box/casino_data/node.dat", "my key")
     for _, f in ipairs(Manifest.files("bank")) do put("/box/" .. f, "older") end -- everything needs updating
     setPkg(function(t) t.version = "9.0.0" end)

@@ -96,6 +96,14 @@ function Atm.run(node)
       say(9, message.ok and "DONE" or "SORRY", message.ok and GREEN or RED)
       wrapped(11, message.msg, TEXT)
       button("ok", 3, h - 4, full, 3, "OK", GOLD)
+    elseif draining then
+      say(9, "UPDATING", BRIGHT)
+      say(11, "Back in a minute.")
+      say(14, "Your credits are safe.", DIM)
+      if card or cardErr then
+        say(15, "You can take your card out.", DIM)
+        button("eject", 3, h - 4, full, 3, "EJECT CARD", PANEL)
+      end
     elseif not card and not cardErr and cards then
       say(7, "Insert your card", BRIGHT)
       say(9, "Put your casino card")

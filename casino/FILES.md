@@ -27,6 +27,7 @@ Files to install:
 - `/casino/bank/ledger.lua`
 - `/casino/bank/rollout.lua`
 - `/casino/bank/server.lua`
+- `/casino/bank/updates.lua`
 - `/casino/build.lua`
 - `/casino/config.default.lua`
 - `/casino/lib/bundle.lua`

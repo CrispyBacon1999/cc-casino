@@ -24,7 +24,7 @@ local TABLE = { "casino/table/runtime.lua", "casino/table/client.lua", "casino/t
 M.packages = {
   bank = { role = "bank", title = "Bank", data = 1, reads = 1, groups = { SHARED, {
     "casino/bank/ledger.lua", "casino/bank/server.lua", "casino/bank/console.lua",
-    "casino/bank/dashboard.lua", "casino/bank/rollout.lua", "casino/lib/pix.lua", "casino/lib/ui.lua", "casino/lib/devices.lua",
+    "casino/bank/dashboard.lua", "casino/bank/rollout.lua", "casino/bank/updates.lua", "casino/lib/pix.lua", "casino/lib/ui.lua", "casino/lib/devices.lua",
     "casino/table/widgets.lua",
   } } },
   atm = { role = "atm", title = "ATM", data = 1, reads = 1, groups = { SHARED, SCREEN, {

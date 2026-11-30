@@ -1,9 +1,10 @@
--- Bank console: overview, cards, tables, computers, the log, and which monitor
--- shows the dashboard.
+-- Bank console: overview, cards, tables, computers, the log, updates, and
+-- which monitor shows the dashboard.
 local Ledger = require("casino.bank.ledger")
 local Server = require("casino.bank.server")
 local Dashboard = require("casino.bank.dashboard")
 local Rollout = require("casino.bank.rollout")
+local Updates = require("casino.bank.updates")
 local Devices = require("casino.lib.devices")
 local KeyDisk = require("casino.lib.keydisk")
 local Net = require("casino.lib.net")
@@ -16,7 +17,7 @@ local DIR = "/casino_data/bank"
 local AUDIT = DIR .. "/audit.log"
 local AUDIT_MAX = 60000
 
-local L, S, rng, dash
+local L, S, rng, dash, rollout
 
 ---------------------------------------------------------------- log
 
@@ -396,6 +397,7 @@ local function overview()
   local modem = Net.openModem()
   line(11, "Modem", modem or "NONE - attach an ender modem", modem and colors.white or colors.red)
   line(12, "Dashboard", dash:status())
+  line(13, "Updates", Updates.summary(rollout))
   if t.house == 0 then
     term.setCursorPos(2, 14)
     term.setTextColor(colors.orange)
@@ -403,12 +405,14 @@ local function overview()
     term.setCursorPos(2, 15)
     term.write("then Cards > your card > move to the house.")
   end
-  term.setCursorPos(2, h - 1)
   term.setTextColor(colors.yellow)
-  term.write("[C]ards [T]ables c[O]mputers [L]og [D]ash [Q]uit")
+  term.setCursorPos(2, h - 2)
+  term.write("[C]ards  [T]ables  c[O]mputers  [L]og")
+  term.setCursorPos(2, h - 1)
+  term.write("[D]ashboard  [U]pdates  [Q]uit")
 end
 
-local PAGES = { c = cards, t = tables, o = computers, l = showLog, d = dashboard }
+local PAGES = { c = cards, t = tables, o = computers, l = showLog, d = dashboard, u = Updates.run }
 
 local function screens()
   while true do
@@ -436,8 +440,9 @@ function Console.run()
   S = Server.new(L)
   rng = Rng.open(DIR .. "/rng.dat", "bank")
   dash = Dashboard.new(L, S, DIR .. "/screen.dat")
-  local rollout = Rollout.new({ path = DIR .. "/rollout.dat", ledger = L, server = S })
+  rollout = Rollout.new({ path = DIR .. "/rollout.dat", ledger = L, server = S })
   S.rollout = rollout
+  Updates.open({ rollout = rollout, ledger = L, server = S, audit = audit })
   Net.openModem()
   Sched.spawn("updater", function() rollout.updater:run() end)
   Sched.spawn("rollout", function() rollout:run() end)

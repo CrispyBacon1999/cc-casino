@@ -77,13 +77,24 @@ T.test("ATM: nothing new starts before an update, and it waits for a forgotten c
       local safe, why = up.safe()
       T.eq({ safe, why }, { false, "someone is using it" })
       press("max")
+      local function shows(text)
+        untilTrue(text, function()
+          for y = 1, screen.h do
+            if table.concat(screen.canvas.ch[y]):find(text, 1, true) then return true end
+          end
+        end)
+      end
       up.drain(true)
-      press("pay")
-      T.contains(screen.toast, "Updating")
+      shows("UPDATING") shows("Back in a minute.") shows("You can take your card out.")
+      T.eq({ #screen.buttons, screen.buttons[1].id }, { 1, "eject" })
+      -- touches on buttons that were on the screen a moment ago
+      for _, id in ipairs({ "pay", "deposit", "cashout", "activate", "newcard" }) do
+        screen.buttons = { { id = id, x = 1, y = 1, w = 99, h = 99 } }
+        os.queueEvent("monitor_touch", "seat1", 2, 2)
+        sleep(0.2)
+        T.contains(screen.toast, "Updating")
+      end
       T.eq(submitted, 0)
-      press("back")
-      press("deposit")
-      T.contains(screen.toast, "Updating")
       T.eq(up.safe(), false)
       sleep(61)
       T.eq(up.safe(), true, "a forgotten card doesn't hold it up")
@@ -95,7 +106,10 @@ T.test("ATM: nothing new starts before an update, and it waits for a forgotten c
       os.queueEvent("disk_eject", "drv")
       sleep(0.5)
       T.eq(up.safe(), true)
+      shows("Your credits are safe.")
+      T.eq(#screen.buttons, 0)
       up.drain(false)
+      shows("Insert your card")
     end)
     if not ok then failed = err end
     Sched.stop()

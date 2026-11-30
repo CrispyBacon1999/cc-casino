@@ -131,7 +131,7 @@ def main():
     dist.mkdir(exist_ok=True)
     (dist / "casino.bundle").write_bytes(data)
     entry = {"build": build, "version": version, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(),
-             "minBank": min_bank}
+             "minBank": min_bank, "data": {name: p["data"] for name, p in header["packages"].items()}}
     (dist / "get.lua").write_text(web_installer(entry))
     (dist / "build.json").write_text(json.dumps(entry) + "\n")
     subprocess.run([sys.executable, "sim/casino/make_bundle.py", str(build)], cwd=ROOT, check=True)

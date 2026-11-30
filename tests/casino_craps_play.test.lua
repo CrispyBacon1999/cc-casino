@@ -590,6 +590,9 @@ T.test("before an update: bets that are up stay up with no rolls, then carry on"
     phase("betting") -- 6: the point
     agree(); T.eq(t.play:idle(), true); T.eq(up("d1"), { pass = 5, place8 = 6 })
     sleep(30); T.eq(t.play.phase, "betting"); T.eq(t.play.point, 6); T.eq(t.play:idle(), true)
+    shows(1, "Updating. Your bets stay up")
+    T.eq(t.play:displayState().banner, { "BACK IN A MINUTE", "TABLE", "UPDATE" })
+    insert(2, 2); shows(2, "Updating. Back in a minute."); shows(2, "Your credits are safe")
     press(1, "remove"); bet(1, "place8"); agree()
     T.eq(up("d1"), { pass = 5 }); T.eq(t.play:idle(), true)
     press(1, "again"); T.eq(seat.new, {})
