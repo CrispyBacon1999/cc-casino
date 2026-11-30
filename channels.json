@@ -1,9 +1,16 @@
 {
   "nightly": {
-    "build": 5,
+    "build": 6,
+    "data": {
+      "atm": 1,
+      "bank": 1,
+      "blackjack": 1,
+      "craps": 1,
+      "roulette": 1
+    },
     "minBank": 0,
-    "sha256": "91ed2e21fc64640b03996f4ca2de5454bb84298952634024acac4b1851677a96",
-    "size": 344692,
+    "sha256": "964e4e5686b7dbe141ca01f0688582b75f6e0db6268d697a0357de364a9cd34f",
+    "size": 362498,
     "version": "0.9.0"
   }
 }
