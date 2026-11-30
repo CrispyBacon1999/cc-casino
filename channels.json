@@ -1,8 +1,9 @@
 {
   "nightly": {
-    "build": 3,
-    "sha256": "c8d54b195b7fd957304f894bd64d1f3a699e1dc9ede35421a1d824dd05519587",
-    "size": 321815,
+    "build": 4,
+    "minBank": 0,
+    "sha256": "707c9971b049959f89fc11d39d48179922f52d571f7d107cdf027772c18e0f6c",
+    "size": 344692,
     "version": "0.9.0"
   }
 }
