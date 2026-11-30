@@ -10,7 +10,7 @@ A casino for CC:Tweaked: one bank computer, ATMs, and shared game tables on adva
 **Getting started:**
 1. Install the bank (`disk/install`) in a locked, chunk-loaded room.
 2. Install an ATM. At the bank, choose **cOmputers > Enroll a computer**, then put a blank floppy in a drive on the bank to copy the key. Put that floppy in a drive on the ATM when its setup asks for it. Setup erases the key once it works. (You can also type in the bank ID and key.)
-3. Check the item values in the ATM's `/casino/config.lua`. **Players can deposit one item and cash out another at these rates**, so set them with your farms in mind.
+3. Check the item values in the ATM's `/casino/config.lua`, and keep them the same on every ATM. By default, ATMs only take diamonds, worth 100 credits each, so cash-outs are in multiples of 100. You can add more items, but then **players can deposit one item and cash out another at these rates**, so set them with your farms in mind.
 4. Fund the house, or tables will refuse every bet: deposit at the ATM, then at the bank choose **Cards > your card > Move credits to the house**.
 
 5. Install a roulette, craps or blackjack table, enroll it as a **Table**, and follow its setup. Change its bet limits or rename it at the bank under **Tables**.

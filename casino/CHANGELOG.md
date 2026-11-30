@@ -14,9 +14,11 @@ Each entry lists the files that changed, the computers that need them, and the i
 | `/casino/lib/bundle.lua`, `/casino/lib/installer.lua`, `/casino/lib/updater.lua` | **added** (checking, installing and downloading builds) | same | all five |
 | `/casino/lib/sha256.lua` | **added** (from `/reactor/sha256.lua`; can now hash in pieces) | same | all five |
 | `/casino/lib/net.lua`, `/casino/lib/rng.lua`, `/casino/version.lua` | changed | same | all five |
+| `/casino/config.default.lua` | changed (ATMs only take diamonds, worth 100 credits each) | every ATM. Bank and tables don't use these values, but get the file so their builds match | all five |
 | `/casino/bank/rollout.lua`, `/casino/bank/updates.lua` | **added** (run updates, and the Updates page) | Bank | Bank |
 | `/casino/bank/server.lua`, `/casino/bank/console.lua` | changed (update messages, and **U** opens the Updates page) | Bank | Bank |
-| `/casino/atm/ui.lua` | changed (pauses before an update, with an "Updating" screen) | every ATM | ATM |
+| `/casino/atm/cashier.lua` | changed (works out the minimum cash-out, and which multiples it can pay) | every ATM | ATM |
+| `/casino/atm/ui.lua` | changed (pauses before an update, with an "Updating" screen, and cash-out amounts are multiples it can pay) | every ATM | ATM |
 | `/casino/table/runtime.lua` | changed (pauses before an update) | every table | Roulette, Craps, Blackjack |
 | `/casino/play/roulette.lua` | changed (pauses before an update, with "Updating" messages) | Roulette tables | Roulette |
 | `/casino/play/craps.lua` | changed (same) | Craps tables | Craps |
@@ -38,7 +40,11 @@ Each entry lists the files that changed, the computers that need them, and the i
 - **New messages:** check-ins now include build and update details. Balances, bets and their saved data haven't changed, so their data versions are all 1. The Bank also adds `/casino_data/bank/rollout.dat`, and updates use `/casino_update/`.
 - **The Bank now connects to GitHub** about every 10 minutes to see which builds are available. It sends nothing about the casino. If it can't connect, it keeps the last result and the casino carries on.
 - **Server HTTP rules** must allow `github.com`, `raw.githubusercontent.com` and `release-assets.githubusercontent.com` (where GitHub sends downloads).
-- **By hand:** nothing in `config.lua` changes, and you don't need to run setup again.
+- **Default payment:** new ATMs only take diamonds, worth 100 credits each. You can still list several items in `config.lua`. With only diamonds, cash-outs are in multiples of 100 credits, and anything left over stays on the card. The ATM's buttons add 100, 1000, 10k or 100k credits, and **MAX** rounds down to a multiple of 100. If a card has less than 100 credits, the ATM says "The minimum cash-out is 100". This all follows the `payout = true` items in `currency`: amounts go up by the biggest number that divides all their values evenly, and the minimum is the cheapest one's value. For example, items worth 25 and 10 mean steps of 5 and a minimum of 10. The ATM still pays the closest amount below if it can't pay an amount exactly.
+- **By hand:** updates don't change `config.lua`, so an ATM that already lists `currency` there keeps its old items and values. An ATM whose `config.lua` leaves out `currency` switches to the new default when it updates. You don't need to run setup again.
+- **Use the same `currency` on every ATM, including new ones.** If one ATM values diamonds at 100 and another at 25, players can deposit a diamond at the first and cash out four at the second.
+  - **To keep your current items and values:** before updating any ATM, or adding a new one, make sure your current `currency` list is in every ATM's `config.lua`. On a new ATM, do this before players can use it.
+  - **To switch to diamonds only:** let every ATM's transaction finish, then press Q on **all** of them. Update them all, and set `currency` in each `config.lua` to `currency = { { item = "minecraft:diamond", value = 100, payout = true } },` before any ATM is used again. Then reboot them. Until they all match, keep every ATM stopped, because a remote update restarts each one by itself. If you update remotely, switch `currency` before or after the rollout, not during it. Existing balances don't change, so if diamonds were worth 25, those credits buy a quarter as many diamonds. ATMs can't pay out other items left in the vault, so make sure it has enough diamonds.
 - **The casino now has its own repo**, `cc-casino`.
 - **Don't delete `/reactor/sha256.lua`** from a computer until everything on it is 0.9.0. Version 0.8.0 needs it, and so do the reactor programs.
 
