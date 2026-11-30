@@ -50,7 +50,7 @@ jobs:
         run: >-
           npx --no-install craftos-mcp test tests/
           --mc 1.21.1 --timescale 4 --timeout 300
-          --monitor seat1:3x2 --monitor seat2:3x2 --monitor dash:3x2
+          --monitor seat1:3x2 --monitor seat2:3x2 --monitor dash:3x2 --monitor slot:1x2
           --reporter json --out test-results/results.json
 
       - name: Check the results

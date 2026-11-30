@@ -42,6 +42,12 @@ M.packages = {
     "casino/games/blackjack.lua", "casino/play/blackjack.lua", "casino/views/blackjack.lua",
     "casino/themes/blackjack.lua", "casino/sounds/blackjack.lua", "casino/table/book.lua", "casino/table/hands.lua",
   } } },
+  slots = { role = "table", title = "Slots", data = 1, reads = 1, groups = { SHARED, SCREEN, TABLE, {
+    "casino/games/slots.lua", "casino/play/slots.lua", "casino/views/slots.lua",
+    "casino/themes/slots.lua", "casino/sounds/slots.lua", "casino/slots/features.lua",
+    "casino/slots/machines/cherry.lua", "casino/slots/machines/plains.lua",
+    "casino/slots/machines/sevens.lua", "casino/slots/machines/thunder.lua",
+  } } },
 }
 
 -- The oldest bank build that these tables and ATMs work with.

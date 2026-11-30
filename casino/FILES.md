@@ -2,7 +2,7 @@
 
 Each list is complete: a computer needs every file in its own section and nothing from the others. The easiest way to install them is with a floppy made by `mkdisk` (see the end of this file).
 
-**Ready now:** all five packages: Bank, ATM, Roulette, Craps and Blackjack. Each game's section is added when that game is finished.
+**Ready now:** all six packages: Bank, ATM, Roulette, Craps, Blackjack and Slots. Each game's section is added when that game is finished.
 
 Every computer also needs `/startup.lua`, a copy of `/casino/startup.lua`. It starts the casino, and finishes or undoes updates. The installer makes this copy; if you copy files by hand, make it yourself.
 
@@ -285,9 +285,76 @@ Files created here:
 
 Setup is the same as for roulette: enroll it at the bank as a **Table**, then follow its `setup`. **Lock this computer away:** anyone who can read its files can see which cards come next. If its chunk unloads during a hand, the same cards and turn come back when it loads again.
 
+## Slot machines: `slots`
+
+One computer for one machine, or for several. **Needs:** an ender modem on the computer. Everything else connects through a wired network (right-click each wired modem to turn it on), or by touching the computer. For each machine:
+- an advanced monitor, **1 wide and 2 tall** or larger. Bigger ones show the same screen with larger text.
+- a disk drive for player cards, where players can reach it, such as under, beside or in front of the monitor
+- optional: its own speaker. The machine works without it.
+
+Players should only be able to reach the monitor and the drive. Connect the player drives only after `disk/install` or `setup` has started, because that's what turns off disk startup. Slots can share a computer with other games if their packages are the same version.
+
+Files to install:
+
+- `/casino/build.lua`
+- `/casino/config.default.lua`
+- `/casino/games/slots.lua`
+- `/casino/lib/bundle.lua`
+- `/casino/lib/card.lua`
+- `/casino/lib/conf.lua`
+- `/casino/lib/devices.lua`
+- `/casino/lib/installer.lua`
+- `/casino/lib/keydisk.lua`
+- `/casino/lib/net.lua`
+- `/casino/lib/pix.lua`
+- `/casino/lib/prompt.lua`
+- `/casino/lib/rng.lua`
+- `/casino/lib/sched.lua`
+- `/casino/lib/sha256.lua`
+- `/casino/lib/store.lua`
+- `/casino/lib/ui.lua`
+- `/casino/lib/updater.lua`
+- `/casino/main.lua`
+- `/casino/play/slots.lua`
+- `/casino/setup.lua`
+- `/casino/slots/features.lua`
+- `/casino/slots/machines/cherry.lua`
+- `/casino/slots/machines/plains.lua`
+- `/casino/slots/machines/sevens.lua`
+- `/casino/slots/machines/thunder.lua`
+- `/casino/sounds/slots.lua`
+- `/casino/startup.lua`
+- `/casino/table/anim.lua`
+- `/casino/table/client.lua`
+- `/casino/table/runtime.lua`
+- `/casino/table/setup.lua`
+- `/casino/table/sound.lua`
+- `/casino/table/widgets.lua`
+- `/casino/themes/slots.lua`
+- `/casino/version.lua`
+- `/casino/views/slots.lua`
+
+Files created here:
+
+- `/casino/config.lua` (created here) which sounds play, and how long to wait for the bank. Slots don't use chip values or betting time.
+- `/casino_data/node.dat` (created here) **this computer's secret key**, its machines and their devices
+- `/casino_data/key.dat` (created here) **this computer's secret key**, only until setup is finished
+- `/casino_data/installed.dat` (created here) which packages and build are installed
+- `/casino_update/` (created here) an update in progress, with its backup. Don't edit or delete it
+- `/casino_data/outbox.dat` (created here) money requests waiting for the bank
+- `/casino_data/table_1.dat` and so on (created here) each machine's spin in progress, **with its whole result, bonuses included**
+- `/casino_data/rng.dat` (created here) **this computer's secret random seed**
+- `/casino_data/crash.txt` (created here) the latest error, if there was one
+
+Setup: enroll it at the bank as a **Table**, then follow its `setup`. Add each machine as its own table: choose which machine it is, touch its monitor, put a floppy in its drive, then choose its speaker. To change which machine it is later, close it at the bank, let any spin finish, then run `casino/setup` again. If it has nothing left to finish, pick it and choose **Change which machine it is**.
+
+Bet limits are at the bank under **Tables**, and must allow at least one of that machine's bets. The smallest are 1 for Cherry Row, 5 for Neon Sevens, and 10 for Thunder Peak and Open Plains.
+
+**The bank sets aside the biggest possible win before each spin.** The house needs this much free for each credit bet: 199 for Cherry Row, 249 for Neon Sevens, and 499 for Thunder Peak and Open Plains. If it doesn't have enough, the bet is refused and nothing is taken. Lower a machine's maximum bet if that happens often.
+
 ## Disk-making computer: `maker`
 
-**Fastest way:** drag `dist/casino-setup.lua` from your PC onto the computer's open screen while it shows the `>` prompt, then run `casino-setup`. It unpacks everything below and helps you make all five disks. It needs an advanced or normal computer with nothing else on it, a disk drive and five blank floppies. After any casino change, rebuild it on your PC with `python3 sim/casino/make_bundle.py`. To update the disk-making computer, drag the new one in and run it again.
+**Fastest way:** drag `dist/casino-setup.lua` from your PC onto the computer's open screen while it shows the `>` prompt, then run `casino-setup`. It unpacks everything below and helps you make all six disks. It needs an advanced or normal computer with nothing else on it, a disk drive and six blank floppies. After any casino change, rebuild it on your PC with `python3 sim/casino/make_bundle.py`. To update the disk-making computer, drag the new one in and run it again.
 
 Any computer with a disk drive, but not one that runs the casino. It needs these files **plus every file listed above for each package you want to make**:
 
@@ -304,10 +371,11 @@ casino/mkdisk atm
 casino/mkdisk roulette
 casino/mkdisk craps
 casino/mkdisk blackjack
+casino/mkdisk slots
 ```
 
 To install on a new computer, connect only your own disk drive, put in the install disk and run `disk/install`. (If that computer has other drives with disks in them, the path may be `disk2/install` instead.) The same disk works on any number of computers, and running a newer disk updates a computer without changing the files marked "created here". Stop the casino first: press Q on its keyboard.
 
 ## Never needed in game
 
-`tests/`, `sim/`, `scripts/`, `.github/`, `package.json`, `package-lock.json`, `casino/FILES.md` and `casino/CHANGELOG.md` are only for development and reference.
+`tests/`, `sim/`, `scripts/`, `.github/`, `package.json`, `package-lock.json`, `casino/FILES.md`, `casino/CHANGELOG.md` and `casino/slots/README.md` are only for development and reference.

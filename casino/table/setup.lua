@@ -3,8 +3,9 @@ local D = require("casino.lib.devices")
 local P = require("casino.lib.prompt")
 local Store = require("casino.lib.store")
 
-local GAMES = { { "roulette", "Roulette" }, { "craps", "Bubble craps" }, { "blackjack", "Blackjack" } }
-local MAX_SEATS = { roulette = 8, craps = 8, blackjack = 5 }
+local GAMES = { { "roulette", "Roulette" }, { "craps", "Bubble craps" }, { "blackjack", "Blackjack" },
+  { "slots", "Slot machine" } }
+local MAX_SEATS = { roulette = 8, craps = 8, blackjack = 5, slots = 1 }
 
 local settings = {} -- from the bank
 -- the name people see, which the bank can change; t.name always stays the same
@@ -52,27 +53,43 @@ local function takenBy(tables, except)
   return taken
 end
 
+-- Ask which slot machine to use; returns its ID, or nil if none was chosen.
+-- Only tables that use slots load their code: other packages don't have it.
+local function pickMachine(t)
+  local S = require("casino.games." .. t.game)
+  local ids, labels = S.installed(), {}
+  for i, id in ipairs(ids) do
+    local m = S.load(id)
+    labels[i] = ("%s: %s"):format(m.name, m.about or "")
+  end
+  print("Which machine?")
+  local n = P.choose("Number (blank = cancel)", labels)
+  return n and ids[n]
+end
+
 -- ask for a table's seats, display and speaker; returns true when done
 local function devices(tables, t)
   local taken = takenBy(tables, t)
   local max = MAX_SEATS[t.game]
-  local n
-  repeat n = P.number(("How many seats (1 to %d)"):format(max), #(t.seats or {}) > 0 and #t.seats or 1)
-  until n and n >= 1 and n <= max
+  local n = max == 1 and 1 or nil
+  while not n or n < 1 or n > max do
+    n = P.number(("How many seats (1 to %d)"):format(max), #(t.seats or {}) > 0 and #t.seats or 1)
+  end
   local seats = {}
   for i = 1, n do
     print()
-    local mon = D.monitor(("%s seat %d"):format(title(t), i), taken)
+    local where = max == 1 and title(t) or ("%s seat %d"):format(title(t), i)
+    local mon = D.monitor(where, taken)
     if not mon then return false end
     taken[mon] = true
-    local drive = D.drive(("%s seat %d"):format(title(t), i), taken)
+    local drive = D.drive(where, taken)
     if not drive then return false end
     taken[drive] = true
     seats[i] = { monitor = mon, drive = drive }
   end
   print()
   local display
-  if P.yes("Does it have a shared display (4x3 or larger)?") then
+  if max > 1 and P.yes("Does it have a shared display (4x3 or larger)?") then
     display = D.monitor(title(t) .. " display", taken)
     if not display then return false end
   end
@@ -94,6 +111,10 @@ local function add(node)
   if not pick then return end
   local t = { game = have[pick] }
   print("Adding: " .. titles[pick])
+  if t.game == "slots" then
+    t.machine = pickMachine(t)
+    if not t.machine then return end
+  end
   while not t.name do
     local s = P.ask("Table name, such as Roulette 1 (blank = cancel)")
     if not s or s == "" then return end
@@ -121,7 +142,7 @@ return function(node, fromBank)
     print("To rename a table, press T at the bank.\n")
     local labels = {}
     for i, t in ipairs(node.tables) do
-      labels[i] = ("%s (%s, %d seats%s%s)"):format(title(t), t.game, #t.seats,
+      labels[i] = ("%s (%s, %s%s%s)"):format(title(t), t.game, t.machine or #t.seats .. " seats",
         t.display and ", display" or "", t.speaker and ", speaker" or "")
     end
     labels[#labels + 1] = "Add a table"
@@ -138,11 +159,19 @@ return function(node, fromBank)
       if busy(t) then
         printError("This table still has bets or payments to finish. Close it at the bank, start the casino and let them finish first.")
       else
-        local k = P.choose("Choose (blank = back)", { "Change its devices", "Remove it" })
+        local what = { "Change its devices", "Remove it" }
+        if t.game == "slots" then what[3] = "Change which machine it is" end
+        local k = P.choose("Choose (blank = back)", what)
         if k == 1 then
           if devices(node.tables, t) then print("Changed.") end
         elseif k == 2 and P.yes("Remove " .. title(t) .. "?") then
           table.remove(node.tables, n)
+        elseif k == 3 then
+          local id = pickMachine(t)
+          if id then
+            t.machine = id
+            print("Changed.")
+          end
         end
       end
       P.pause()
