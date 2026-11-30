@@ -1,0 +1,46 @@
+# Points beta or stable to a build that's already published. It never builds
+# anything, so the channel gets exactly the files you tested.
+name: Promote
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Build number, such as 142
+        required: true
+        type: string
+      channel:
+        description: Channel
+        required: true
+        type: choice
+        options: [beta, stable]
+
+permissions: {}
+
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Promote
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.build }}
+          CHANNEL: ${{ inputs.channel }}
+        shell: bash
+        run: |
+          if ! [[ "$BUILD" =~ ^[1-9][0-9]{0,8}$ ]]; then
+            echo "::error::The build must be a number, such as 142."
+            exit 1
+          fi
+          if [ "$(gh release view "build-$BUILD" --json isDraft --jq .isDraft)" != "false" ]; then
+            echo "::error::Build $BUILD isn't published."
+            exit 1
+          fi
+          mkdir published
+          gh release download "build-$BUILD" --pattern casino.bundle --dir published
+          python3 scripts/channels.py promote "$BUILD" "$CHANNEL" published/casino.bundle

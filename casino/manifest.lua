@@ -1,9 +1,9 @@
 -- Which files each kind of computer needs. mkdisk and the tests use this list;
 -- casino/FILES.md is the readable version (a test checks that they match).
-local M = { version = dofile("/casino/version.lua") }
+local M = { version = dofile("/casino/version.lua"), build = dofile("/casino/build.lua") }
 
 local SHARED = {
-  "casino/version.lua", "casino/config.default.lua", "casino/startup.lua", "casino/main.lua", "casino/setup.lua",
+  "casino/version.lua", "casino/build.lua", "casino/config.default.lua", "casino/startup.lua", "casino/main.lua", "casino/setup.lua",
   "casino/lib/store.lua", "casino/lib/net.lua", "casino/lib/rng.lua", "casino/lib/sched.lua", "casino/lib/sha256.lua",
   "casino/lib/conf.lua", "casino/lib/prompt.lua", "casino/lib/keydisk.lua",
 }
@@ -15,29 +15,36 @@ local SCREEN = { "casino/lib/pix.lua", "casino/lib/ui.lua", "casino/lib/card.lua
 local TABLE = { "casino/table/runtime.lua", "casino/table/client.lua", "casino/table/setup.lua",
   "casino/table/sound.lua", "casino/table/anim.lua", "casino/table/widgets.lua" }
 
--- Packages are added here as each one is finished.
+-- Saved data versions. `data` is the version this code writes. Increase it
+-- when the previous code couldn't safely read what the new code saves.
+-- `reads` is the oldest version this code can read. If two builds have
+-- different data versions, an update between them can't be undone.
+-- scripts/release.py reads this table too, so keep its layout.
 M.packages = {
-  bank = { role = "bank", title = "Bank", groups = { SHARED, {
+  bank = { role = "bank", title = "Bank", data = 1, reads = 1, groups = { SHARED, {
     "casino/bank/ledger.lua", "casino/bank/server.lua", "casino/bank/console.lua",
     "casino/bank/dashboard.lua", "casino/lib/pix.lua", "casino/lib/ui.lua", "casino/lib/devices.lua",
     "casino/table/widgets.lua",
   } } },
-  atm = { role = "atm", title = "ATM", groups = { SHARED, SCREEN, {
+  atm = { role = "atm", title = "ATM", data = 1, reads = 1, groups = { SHARED, SCREEN, {
     "casino/atm/cashier.lua", "casino/atm/cards.lua", "casino/atm/ui.lua", "casino/atm/setup.lua",
   } } },
-  roulette = { role = "table", title = "Roulette", groups = { SHARED, SCREEN, TABLE, {
+  roulette = { role = "table", title = "Roulette", data = 1, reads = 1, groups = { SHARED, SCREEN, TABLE, {
     "casino/games/roulette.lua", "casino/play/roulette.lua", "casino/views/roulette.lua",
     "casino/themes/roulette.lua", "casino/sounds/roulette.lua",
   } } },
-  craps = { role = "table", title = "Craps", groups = { SHARED, SCREEN, TABLE, {
+  craps = { role = "table", title = "Craps", data = 1, reads = 1, groups = { SHARED, SCREEN, TABLE, {
     "casino/games/craps.lua", "casino/play/craps.lua", "casino/views/craps.lua",
     "casino/themes/craps.lua", "casino/sounds/craps.lua", "casino/table/book.lua",
   } } },
-  blackjack = { role = "table", title = "Blackjack", groups = { SHARED, SCREEN, TABLE, {
+  blackjack = { role = "table", title = "Blackjack", data = 1, reads = 1, groups = { SHARED, SCREEN, TABLE, {
     "casino/games/blackjack.lua", "casino/play/blackjack.lua", "casino/views/blackjack.lua",
     "casino/themes/blackjack.lua", "casino/sounds/blackjack.lua", "casino/table/book.lua", "casino/table/hands.lua",
   } } },
 }
+
+-- The oldest bank build that these tables and ATMs work with.
+M.minBank = 0
 
 function M.files(pkg)
   local out = {}

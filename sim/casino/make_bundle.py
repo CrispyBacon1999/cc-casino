@@ -5,12 +5,14 @@ It holds every casino program file. Running it in game unpacks them, then helps
 make the install disks. Run this again after any casino change, from the repo
 root:  python3 sim/casino/make_bundle.py
 """
-import glob, os, re
+import glob, os, re, sys
 
 LIMIT = 512 * 1024  # the most CC:Tweaked accepts in one transfer
 
 files = sorted(glob.glob("casino/**/*.lua", recursive=True))
 files = [f for f in files if f != "casino/config.lua"]  # never anyone's settings
+# scripts/release.py passes the build number; a build made by hand is always 0
+BUILD = int(sys.argv[1]) if len(sys.argv) > 1 else 0
 version = re.search(r'return "([^"]+)"', open("casino/version.lua").read()).group(1)
 
 def quote(b):
@@ -95,7 +97,10 @@ print("Done. To make more disks later: casino/mkdisk <package>")
 
 out = (HEAD % version).encode()
 for f in files:
-    out += b'files["' + f.encode() + b'"] = ' + quote(open(f, "rb").read()) + b"\n"
+    body = open(f, "rb").read()
+    if f == "casino/build.lua":
+        body = body.replace(b"return 0", b"return %d" % BUILD)
+    out += b'files["' + f.encode() + b'"] = ' + quote(body) + b"\n"
 out += TAIL.encode()
 assert len(out) < LIMIT, "too big to drag in: %d bytes" % len(out)
 os.makedirs("dist", exist_ok=True)

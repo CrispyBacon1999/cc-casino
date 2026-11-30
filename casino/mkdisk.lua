@@ -34,7 +34,8 @@ if not mount or not drive.getDiskID() then printError("That isn't a floppy disk.
 
 -- read and check everything before touching the disk
 local DISK_SIZE = 125000 -- CC's default floppy size
-local info = { package = pkgName, role = pkg.role, title = pkg.title, version = Manifest.version, files = {} }
+local info = { package = pkgName, role = pkg.role, title = pkg.title, version = Manifest.version, build = Manifest.build,
+  data = pkg.data, reads = pkg.reads, files = {} }
 local copy, used, bodies = {}, 0, {}
 for _, path in ipairs(Manifest.files(pkgName)) do
   if not fs.exists("/" .. path) then printError("Missing file: /" .. path) return end

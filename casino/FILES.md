@@ -26,6 +26,7 @@ Files to install:
 - `/casino/bank/dashboard.lua`
 - `/casino/bank/ledger.lua`
 - `/casino/bank/server.lua`
+- `/casino/build.lua`
 - `/casino/config.default.lua`
 - `/casino/lib/conf.lua`
 - `/casino/lib/devices.lua`
@@ -73,6 +74,7 @@ Files to install:
 - `/casino/atm/cashier.lua`
 - `/casino/atm/setup.lua`
 - `/casino/atm/ui.lua`
+- `/casino/build.lua`
 - `/casino/config.default.lua`
 - `/casino/lib/card.lua`
 - `/casino/lib/conf.lua`
@@ -114,6 +116,7 @@ Bigger monitors show the same screens with larger text. Connect the player drive
 
 Files to install:
 
+- `/casino/build.lua`
 - `/casino/config.default.lua`
 - `/casino/games/roulette.lua`
 - `/casino/lib/card.lua`
@@ -162,6 +165,7 @@ One computer per table (or for several small tables; roulette and craps can shar
 
 Files to install:
 
+- `/casino/build.lua`
 - `/casino/config.default.lua`
 - `/casino/games/craps.lua`
 - `/casino/lib/card.lua`
@@ -211,6 +215,7 @@ One computer per table (or for several small tables; all three games can share a
 
 Files to install (`book.lua` is also in the Craps package, and both games can share it):
 
+- `/casino/build.lua`
 - `/casino/config.default.lua`
 - `/casino/games/blackjack.lua`
 - `/casino/lib/card.lua`
