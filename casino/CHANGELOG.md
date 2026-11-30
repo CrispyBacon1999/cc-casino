@@ -14,17 +14,22 @@ Each entry lists the files that changed, the computers that need them, and the i
 | `/casino/lib/bundle.lua`, `/casino/lib/installer.lua`, `/casino/lib/updater.lua` | **added** (checking, installing and downloading builds) | same | all five |
 | `/casino/lib/sha256.lua` | **added** (from `/reactor/sha256.lua`; can now hash in pieces) | same | all five |
 | `/casino/lib/net.lua`, `/casino/lib/rng.lua`, `/casino/version.lua` | changed | same | all five |
-| `/casino/bank/rollout.lua` | **added** (runs updates) | Bank | Bank |
-| `/casino/bank/server.lua`, `/casino/bank/console.lua` | changed (update messages; no Updates page yet) | Bank | Bank |
-| `/casino/atm/ui.lua` | changed (pauses before an update) | every ATM | ATM |
+| `/casino/bank/rollout.lua`, `/casino/bank/updates.lua` | **added** (run updates, and the Updates page) | Bank | Bank |
+| `/casino/bank/server.lua`, `/casino/bank/console.lua` | changed (update messages, and **U** opens the Updates page) | Bank | Bank |
+| `/casino/atm/ui.lua` | changed (pauses before an update, with an "Updating" screen) | every ATM | ATM |
 | `/casino/table/runtime.lua` | changed (pauses before an update) | every table | Roulette, Craps, Blackjack |
-| `/casino/play/roulette.lua` | changed (pauses before an update) | Roulette tables | Roulette |
+| `/casino/play/roulette.lua` | changed (pauses before an update, with "Updating" messages) | Roulette tables | Roulette |
 | `/casino/play/craps.lua` | changed (same) | Craps tables | Craps |
 | `/casino/play/blackjack.lua` | changed (same) | Blackjack tables | Blackjack |
 | `/reactor/sha256.lua` | **no longer used** | none. The installer leaves it there, and it's harmless | none |
 | `/casino/manifest.lua`, `/casino/mkdisk.lua`, `/casino/install.lua` | changed | disk-making computer | none |
 
-**Not finished yet:** the bank's Updates page and the players' "Updating" screens. Their design needs approval first, so nothing can start a remote update yet.
+**Built, but not tested in game yet:** test it in a test world before installing it on the live casino.
+
+- **Updating from the Bank:** press **U** to see each computer's build and any update, then **U** again to review it. Nothing starts until you press **Y**. The Bank updates first, then one table, which you check before pressing **C** to update the rest. Any failure stops the update. You can pause or cancel it at any time, but a computer already replacing its files will finish.
+- **Can be undone:** the Bank compares each computer's saved data with the new build. It says **unknown** if it can't tell, such as when a computer is offline and hasn't checked in.
+- **Channels:** everything starts on **stable**. On the Updates page, press **H** to change that, or to put one table on **beta**. Only use nightly in a test world with its own bank. Changing channels never installs anything by itself.
+- **The log** records each update that's started, paused, resumed, continued, retried or canceled, any computers skipped, and channel changes.
 
 - **Installing:** the web installer and the floppies now use the same code. If installing is interrupted, the new `/startup.lua` finishes it on the next start, or you can run the installer again. If you kept your own `/startup.lua`, run the installer again. If you have your own code in `/startup.lua`, the installer asks before replacing it, and **remote updates won't work if you keep yours**.
 - **Web installer:** installs the packages you name, and updates every casino package already on that computer, so they always match. Floppies still do one package at a time.

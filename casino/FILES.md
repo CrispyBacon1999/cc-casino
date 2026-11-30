@@ -18,6 +18,8 @@ One computer in a locked room that stays chunk-loaded. **Needs:** an ender modem
 
 **Optional:** a dashboard on an advanced monitor, at least 3x2, touching the computer or on a wired network. It shows house funds, so **put it where only admins can see it**. It's read-only: touching it only changes the page. It never shows players' names, cards or balances. Press **D** on the bank's console to choose the monitor, change it or turn it off.
 
+**Updates:** press **U** on the bank's console. `CHANGELOG.md` has the steps. The server must allow HTTP to `github.com`, `raw.githubusercontent.com` and `release-assets.githubusercontent.com`.
+
 **Renaming:** for a table, press **T** on the bank's console, choose it, then **Rename**. For a computer, press **O**, then choose **Rename a computer**. Both can keep running. Bets, settings, profit and keys are kept.
 
 Files to install:

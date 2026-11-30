@@ -44,24 +44,15 @@ def compress(s):  # the same as casino/archive.lua
         out += bytes((code // 128, code % 128))
     return bytes(out)
 
-def groups():
-    src = read("casino/manifest.lua").decode()
-    def names(text):
-        return re.findall(r'"(casino/[^"]+)"', text)
-    shared = names(re.search(r"local SHARED = \{(.*?)\n\}", src, re.S).group(1))
-    screen = names(re.search(r"local SCREEN = \{(.*?)\}", src, re.S).group(1))
-    table = names(re.search(r"local TABLE = \{(.*?)\}", src, re.S).group(1))
-    out = {}
-    for name, role, title, body in re.findall(
-            r'(\w+) = \{ role = "(\w+)", title = "([^"]+)", groups = \{(.*?)\n  \} \} \}', src, re.S):
-        files = (shared if "SHARED" in body else []) + (screen if "SCREEN" in body else []) + \
-            (table if "TABLE" in body else []) + names(body)
-        out[name] = (role, title, sorted(files))
-    return out
+# the same package list as the published builds
+sys.path.insert(0, "scripts")
+from release import manifest
+PACKAGES = manifest()[0]
 
 def disk(pkg, old=None):
     """old: pretend to be an earlier release, to test updates."""
-    role, title, files = groups()[pkg]
+    p = PACKAGES[pkg]
+    role, title, files = p["role"], p["title"], p["files"]
     version = re.search(r'return "([^"]+)"', read("casino/version.lua").decode()).group(1)
     d, rec, bodies = {}, [], []
     for f in files:
@@ -73,8 +64,8 @@ def disk(pkg, old=None):
     d["files.dat"] = compress(b"".join(bodies)).decode("ascii")
     d["archive.lua"] = read("casino/archive.lua").decode()
     d["install.lua"] = read("casino/install.lua").decode()
-    d["package.dat"] = '{package="%s",role="%s",title="%s",version="%s",files={%s}}' % (
-        pkg, role, title, old or version, ",".join(rec))
+    d["package.dat"] = '{package="%s",role="%s",title="%s",version="%s",build=0,data=%d,reads=%d,files={%s}}' % (
+        pkg, role, title, old or version, p["data"], p["reads"], ",".join(rec))
     return d
 
 def world(pkg, cid, seed, peripherals):

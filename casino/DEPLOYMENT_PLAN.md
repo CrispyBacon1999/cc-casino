@@ -1,6 +1,6 @@
 # Casino deployment plan
 
-Status: **phases 1 to 3 are built. Phase 4 is built except for its screens, which need design approval** (screenshots are in `sim/casino/previews/update/`). Nothing can start a remote update until the bank's Updates page is built. Nothing has been promoted to beta or stable, and nothing has been tested in game. The rest of this file is the original plan. These parts changed:
+Status: **phases 1 to 4 are built and tested in the emulator.** Nothing has been tested in game. Nothing has been promoted to beta or stable, so the bank has nothing to install unless it's switched to nightly. Phase 5 is next. The rest of this file is the original plan. These parts changed:
 
 - **File replacement:** all of it is in `/startup.lua`. The floppy, web and remote installers load the same code, so there's only one version to test.
 - **Web installer:** it updates every casino package on the computer, instead of refusing a mix or being run once for each package.
@@ -10,12 +10,19 @@ Status: **phases 1 to 3 are built. Phase 4 is built except for its screens, whic
 - **ATM:** the 60 seconds also start when a card is put in, not just at the last touch.
 - **Emulator HTTP:** it works on this PC. Build 3's web installer worked from GitHub in the emulator. The updater was also tested with that download, including replacing the files and undoing it. That was on one computer, without a bank.
 
+**Emulator tests with several computers:** a bank, an ATM, and roulette and craps tables, using `make_update_worlds.py`. Only the download was simulated: each computer read its builds from a folder.
+- Two updates in a row, with a 5-credit craps bet up the whole time. The bet survived, and the books balanced.
+- During the second update, the bank restarted while waiting for the first table to be checked. Craps was offline, and updated when it came back.
+- **Broken table build:** the bank restarted during its health check, and the tables stayed paused. Roulette crashed three times and went back to its old build by itself. The update stopped, so the ATM and craps didn't get that build. The books still balanced.
+- **Broken bank build:** the bank went back to its old build and stopped the update, and the table's pause ended.
+- **Speed (five roulette seats):** it prepared a whole build 36 times during play. No frames were skipped, the slowest frame stayed at 22 ms, and the slowest touch took 15 ms instead of 5. Craps and blackjack weren't timed during an update.
+- **Storage:** worked out from file sizes, because emulated computers have 25 MB instead of 1 MB. All three games on one computer is the tightest: its files, the new build, a backup and spare space need about 826 KB.
+
 **Still to do:**
-1. Get the screens approved, then build them. **The approval page can't show whether a build can be undone yet:** that needs each package's data version in `channels.json`.
-2. Test updates with several emulated computers and a real bank, including two updates in a row, a failed update and the bank restarting partway through. Run the five-seat speed test (`table_bench.lua`) during a download. Test the rest of section 6's list too.
-3. Do the phase 0 download check on the server. It must allow `release-assets.githubusercontent.com` too.
-4. Protect `main`, the `channels` branch and the `build-*` tags on GitHub. Nothing has been set up yet.
-5. Test in a test world, then go live (phase 5).
+1. Do the phase 0 download check on the server. It must allow `release-assets.githubusercontent.com` too.
+2. Protect `main`, the `channels` branch and the `build-*` tags on GitHub, and check that the release workflows still work. Nothing has been set up yet.
+3. Test going from 0.8.0 to 0.9.0 in a test world on the server, then two remote updates and a failed one. Include the parts of section 6's list that the emulator tests don't cover. Examples are updates during real play and ATM transactions, and real GitHub failures.
+4. Run the Promote workflow for the first time, then go live (phase 5).
 
 ## The short version
 
@@ -306,7 +313,7 @@ Signing builds with a key kept off GitHub would protect better against a stolen 
 | **1. Split the repo (done)** | Section 1, with no new features | Done: all 210 tests pass with only `cc-casino`'s files loaded, and a Roulette floppy install reaches setup in the emulator | Small |
 | **2. Publish builds (done)** | Build numbers, the bundle, emulator tests in GitHub Actions, `check_tests.py`, channels and Promote | Clean runs pass reliably, and the three kinds of test failure above all block publishing. A push that passes updates nightly. Promoting it uses the exact same files | Medium |
 | **3. Safer installs (done, not tested in game)** | Shared install code, the recovery program in `/startup.lua`, data versions and the web installer | Interrupting every write, delete and move always leads to a working old or new version, or a clear stop that needs an admin. Never a mix | Large |
-| **4. Remote updates (screens and multi-computer tests left)** | The updater, `drain()` and `safeToRestart()` for each program, the Updates page and rollouts | The tests below pass, including several remote updates in a row in a test world | Large |
+| **4. Remote updates (built; in-game tests left)** | The updater, `drain()` and `safeToRestart()` for each program, the Updates page and rollouts | The tests below pass, including several remote updates in a row in a test world | Large |
 | **5. Go live** | The last round of visits, then the first remote update | Every computer shows the right build, and one small remote update has worked on all of them | Small, but takes time in game |
 | **6. Later, if useful** | Automatic updates for test computers, and managing ATM item values from the bank | | Optional |
 
@@ -361,7 +368,7 @@ You won't need to enroll computers again or rerun setup. Keys, balances, bets an
 | Keep install floppies? | **Yes, as a fallback** |
 | Which table should update first? | Your quietest table. You'll choose it in each rollout |
 
-**Next step:** approve the update screens (see "Still to do" at the top).
+**Next step:** the phase 0 download check, then a test world (see "Still to do" at the top).
 
 ## Sources
 

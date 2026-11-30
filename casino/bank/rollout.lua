@@ -334,6 +334,16 @@ end
 
 ---------------------------------------------------------------- steps
 
+-- the computers in this rollout that aren't updated yet
+function Rollout:left()
+  local out = {}
+  for _, id in ipairs(self.st.rollout.targets) do
+    local n = self.ledger.s.nodes[id]
+    if n and not n.revoked and not self:updated(id) then out[#out + 1] = id end
+  end
+  return out
+end
+
 -- Update one computer. Returns true once it's finished.
 function Rollout:updateOne(id)
   if self:updated(id) then return true end
@@ -408,19 +418,15 @@ function Rollout:step()
       r.current = nil
       self:changed()
     end
-    local left = false
-    for _, id in ipairs(r.targets) do
-      local n = self.ledger.s.nodes[id]
-      if n and not n.revoked and not self:updated(id) then
-        left = true
-        if self:online(id) then
-          r.current = id
-          return self:changed()
-        end
+    local left = self:left()
+    for _, id in ipairs(left) do
+      if self:online(id) then
+        r.current = id
+        return self:changed()
       end
     end
     -- what's left is offline, and updates when it comes back
-    if not left and r.step ~= "done" then self:go("done") end
+    if #left == 0 and r.step ~= "done" then self:go("done") end
   end
 end
 

@@ -7,6 +7,7 @@ trap 'rm -rf "$work"' EXIT
 # a copy, so the number never ends up in this folder or its dist/
 cp -r casino scripts sim "$work/"
 (cd "$work" && python3 scripts/release.py 999999 "${GITHUB_SHA:-local}" && mv dist/* . && rm -r dist)
+(cd "$work" && python3 sim/casino/make_worlds.py > /dev/null) # it reads the package list too
 mkdir "$work/check"
 cp scripts/bundle_check/bundle.test.lua "$work/check/"
 mkdir -p test-results

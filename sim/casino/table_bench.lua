@@ -1,7 +1,10 @@
 -- Speed test: the real table code with 5 seats, a display and a speaker.
---   table_bench <rounds> [normal | slow | nodisplay] [roulette | craps | blackjack]
+--   table_bench <rounds> [normal | slow | nodisplay | update] [roulette | craps | blackjack]
 -- Every seat bets in every round. Cards and the bank are stand-ins, and the
 -- bank takes 0.3 s to answer. "slow" makes each frame take 130 ms longer.
+-- "update" keeps checking, unpacking and saving a whole build the entire time,
+-- far more than a real update. It needs /bundle: make_update_worlds.py puts
+-- one at sim/casino/out/update/roulette/www/build-102.
 -- Monitors: seat1-seat5 (3x2) and display (4x3). Run at normal speed for
 -- timings; a higher timeScale is fine for checking many rounds.
 package.path = "/?.lua;" .. package.path
@@ -151,6 +154,31 @@ local function held()
   return n
 end
 
+-- "update": prepare the same build over and over, like a real update does
+local prepared, prepTimes, failed = 0, {}, nil
+local function updating()
+  local Bundle = require("casino.lib.bundle")
+  local Sha = require("casino.lib.sha256")
+  local Updater = require("casino.lib.updater")
+  local Boot = assert(loadfile("/casino/startup.lua", "t", _ENV))("lib")
+  local data = Boot.readAll("/bundle")
+  local h = assert(Bundle.parse(data))
+  local files = h.packages[game].files
+  Boot.replace("/casino_data/installed.dat", textutils.serialize({ role = "table", version = "0.9.0", build = 1,
+    packages = { [game] = { version = "0.9.0", build = 1, data = 1, reads = 1, files = files } } }))
+  local u = Updater.new({ safe = function() return false end, drain = function() end })
+  local w = { build = h.build, size = #data, sha256 = Sha.sha256(data, function() sleep(0) end), try = 1, apply = false, older = false, bank = h.build }
+  while true do
+    local t0 = os.clock()
+    u.want = w
+    local s, why = u:stage(w, data)
+    if not s then failed = why return end
+    prepared = prepared + 1
+    prepTimes[#prepTimes + 1] = os.clock() - t0
+    sleep(0)
+  end
+end
+
 local times, mem = {}, {}
 local moving = craps and "roll" or blackjack and "deal" or "spin"
 -- craps: every seat adds to several bets, so they build up over many rolls
@@ -252,6 +280,8 @@ local function player()
       or ("longest %s %.2f s (should be %d, or 1.5 if slow)"):format(moving, long, craps and 5 or 7),
     ("unsettled or leftover: %d  sound queue: %d"):format(leftover, #t.sound.queue),
     ("still screen: %d cells sent, %d frames in 3 s"):format(cells, #results.frames - before),
+    mode == "update" and (failed and "UPDATE FAILED: " .. failed
+      or ("builds prepared %d  slowest %.1f s"):format(prepared, pct(prepTimes, 1))) or "no update",
     ("values held: %s"):format(table.concat(mem, " ")),
   }
   Sched.stop()
@@ -259,6 +289,7 @@ end
 
 Sched.spawn("bank", bank)
 t:spawn()
+if mode == "update" then Sched.spawn("updating", updating) end
 Sched.spawn("player", player)
 Sched.run()
 for _, name in ipairs({ "seat1", "seat2", "seat3", "seat4", "seat5", "display" }) do

@@ -82,7 +82,7 @@ local function status(id)
     if u and u.target == r.build and u.try == r.try then
       local text = ({ downloading = "downloading", ready = "ready", waiting = "waiting for play",
         restarting = "restarting" })[u.state]
-      if text == "ready" and r.step == "bank" and id ~= "bank" and u.held then text = "paused" end
+      if text == "ready" and r.step == "bank" and not r.stopped and not r.paused and id ~= "bank" and u.held then text = "paused" end
       if text then return out(text, text ~= "ready" and colors.yellow or nil) end
     end
     return out("waiting", colors.lightGray)
@@ -207,6 +207,8 @@ local function drawRollout(r, page)
         or "Play a round at " .. nameOf(r.first) .. " before continuing." }
     elseif r.current then
       text = "Updating " .. nameOf(r.current) .. "."
+    elseif R:pickFirst(R:left()) then
+      text = "Starting the next one."
     else
       text = "Waiting for offline computers."
       note = { "They update when they're back. Or cancel", "this, and update them another time." }

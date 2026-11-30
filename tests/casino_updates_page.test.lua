@@ -188,6 +188,7 @@ T.test("watching an update: each step, pause, skip, continue and cancel", functi
     S.seen["6"].update.held = true
     sleep(1.2)
     shows("6  Main ATM         137    paused")
+    key("p") shows("6  Main ATM         137    ready") key("r")
     shows("[S]kip waiting")
     key("s")
     shows("Still busy: Roulette 1, Blackjack 1") -- everyone pauses, even if they're up to date
@@ -214,6 +215,7 @@ T.test("watching an update: each step, pause, skip, continue and cancel", functi
     T.eq({ Updates.summary(R) }, { "check Roulette 1, then U", colors.lime })
     key("c")
     T.eq(r().step, "rest")
+    shows("Starting the next one.")
     R:step() sleep(1.2)
     shows("Updating Main ATM.")
     done("6")
@@ -227,7 +229,7 @@ T.test("watching an update: each step, pause, skip, continue and cancel", functi
     T.eq(r(), nil)
     shows("[U]pdate")
   end)
-  T.eq(logged, { "updatePause", "updateResume", "updateSkip", "updateSkip", "updateContinue", "updateCancel" })
+  T.eq(logged, { "updatePause", "updateResume", "updatePause", "updateResume", "updateSkip", "updateSkip", "updateContinue", "updateCancel" })
 end, { timeout = 60 })
 
 T.test("a stopped update says why, and Retry starts that step again", function()
