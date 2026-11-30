@@ -1,7 +1,7 @@
 -- Signed requests and replies between the bank and its enrolled computers.
 -- Each computer has its own key. The body is JSON (never run as Lua), and its
 -- hash is signed with every other field, so nothing can be changed unnoticed.
-local Sha = require("reactor.sha256")
+local Sha = require("casino.lib.sha256")
 local Store = require("casino.lib.store")
 
 local Net = {}

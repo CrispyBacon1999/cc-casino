@@ -9,7 +9,7 @@ import glob, os, re
 
 LIMIT = 512 * 1024  # the most CC:Tweaked accepts in one transfer
 
-files = sorted(glob.glob("casino/**/*.lua", recursive=True)) + ["reactor/sha256.lua"]
+files = sorted(glob.glob("casino/**/*.lua", recursive=True))
 files = [f for f in files if f != "casino/config.lua"]  # never anyone's settings
 version = re.search(r'return "([^"]+)"', open("casino/version.lua").read()).group(1)
 

@@ -2,6 +2,22 @@
 
 Each entry lists the files that changed, the computers that need them, and the install disks to remake. If a computer has missed several updates, its newest install disk includes all of them.
 
+## 0.9.0: Remote updates (in development)
+
+**Don't install this yet.** Keep using 0.8.0 until 0.9.0 is finished, so there's only one round of visits (see `DEPLOYMENT_PLAN.md`). **Nothing in game needs updating now:** no computers, disk-making computer, install disks, reboots, setup or `config.lua` changes. This lists what's changed so far. The update order and steps will be added when 0.9.0 is ready.
+
+| File (path on the computer) | Change | Computers to update when 0.9.0 is ready | Install disks to remake then |
+|---|---|---|---|
+| `/casino/lib/sha256.lua` | **added** (the same code as `/reactor/sha256.lua`) | Bank, every ATM and table | all five |
+| `/casino/lib/net.lua` | changed (uses the new path) | same | all five |
+| `/casino/lib/rng.lua` | changed (uses the new path) | same | all five |
+| `/casino/version.lua` | changed (new version number) | same | all five |
+| `/reactor/sha256.lua` | **no longer used** | none. The installer leaves it there, and it's harmless | none |
+| `/casino/manifest.lua` | changed (uses the new path) | disk-making computer | none |
+
+- **The casino now has its own repo**, `cc-casino`. Messages, saved data and settings haven't changed.
+- **Don't delete `/reactor/sha256.lua`** from a computer until everything on it is 0.9.0. Version 0.8.0 needs it, and so do the reactor programs.
+
 ## 0.8.0: Free cards at the ATM
 
 | File (path on the computer) | Change | Computers to update | Install disks |

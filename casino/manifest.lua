@@ -3,9 +3,8 @@
 local M = { version = dofile("/casino/version.lua") }
 
 local SHARED = {
-  "reactor/sha256.lua",
   "casino/version.lua", "casino/config.default.lua", "casino/startup.lua", "casino/main.lua", "casino/setup.lua",
-  "casino/lib/store.lua", "casino/lib/net.lua", "casino/lib/rng.lua", "casino/lib/sched.lua",
+  "casino/lib/store.lua", "casino/lib/net.lua", "casino/lib/rng.lua", "casino/lib/sched.lua", "casino/lib/sha256.lua",
   "casino/lib/conf.lua", "casino/lib/prompt.lua", "casino/lib/keydisk.lua",
 }
 -- monitors and player cards: the ATM and every table

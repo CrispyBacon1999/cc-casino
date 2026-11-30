@@ -1,7 +1,7 @@
 -- Random numbers from an HMAC-SHA256 generator with a secret saved seed.
 -- The seed is replaced on disk before its first use, so a restart can never
 -- repeat numbers that were already drawn.
-local Sha = require("reactor.sha256")
+local Sha = require("casino.lib.sha256")
 local Store = require("casino.lib.store")
 
 local Rng = {}

@@ -35,6 +35,7 @@ Files to install:
 - `/casino/lib/prompt.lua`
 - `/casino/lib/rng.lua`
 - `/casino/lib/sched.lua`
+- `/casino/lib/sha256.lua`
 - `/casino/lib/store.lua`
 - `/casino/lib/ui.lua`
 - `/casino/main.lua`
@@ -42,7 +43,6 @@ Files to install:
 - `/casino/startup.lua`
 - `/casino/table/widgets.lua`
 - `/casino/version.lua`
-- `/reactor/sha256.lua`
 
 Files created here:
 
@@ -83,13 +83,13 @@ Files to install:
 - `/casino/lib/prompt.lua`
 - `/casino/lib/rng.lua`
 - `/casino/lib/sched.lua`
+- `/casino/lib/sha256.lua`
 - `/casino/lib/store.lua`
 - `/casino/lib/ui.lua`
 - `/casino/main.lua`
 - `/casino/setup.lua`
 - `/casino/startup.lua`
 - `/casino/version.lua`
-- `/reactor/sha256.lua`
 
 Files created here:
 
@@ -125,6 +125,7 @@ Files to install:
 - `/casino/lib/prompt.lua`
 - `/casino/lib/rng.lua`
 - `/casino/lib/sched.lua`
+- `/casino/lib/sha256.lua`
 - `/casino/lib/store.lua`
 - `/casino/lib/ui.lua`
 - `/casino/main.lua`
@@ -141,7 +142,6 @@ Files to install:
 - `/casino/themes/roulette.lua`
 - `/casino/version.lua`
 - `/casino/views/roulette.lua`
-- `/reactor/sha256.lua`
 
 Files created here:
 
@@ -173,6 +173,7 @@ Files to install:
 - `/casino/lib/prompt.lua`
 - `/casino/lib/rng.lua`
 - `/casino/lib/sched.lua`
+- `/casino/lib/sha256.lua`
 - `/casino/lib/store.lua`
 - `/casino/lib/ui.lua`
 - `/casino/main.lua`
@@ -190,7 +191,6 @@ Files to install:
 - `/casino/themes/craps.lua`
 - `/casino/version.lua`
 - `/casino/views/craps.lua`
-- `/reactor/sha256.lua`
 
 Files created here:
 
@@ -222,6 +222,7 @@ Files to install (`book.lua` is also in the Craps package, and both games can sh
 - `/casino/lib/prompt.lua`
 - `/casino/lib/rng.lua`
 - `/casino/lib/sched.lua`
+- `/casino/lib/sha256.lua`
 - `/casino/lib/store.lua`
 - `/casino/lib/ui.lua`
 - `/casino/main.lua`
@@ -240,7 +241,6 @@ Files to install (`book.lua` is also in the Craps package, and both games can sh
 - `/casino/themes/blackjack.lua`
 - `/casino/version.lua`
 - `/casino/views/blackjack.lua`
-- `/reactor/sha256.lua`
 
 Files created here:
 

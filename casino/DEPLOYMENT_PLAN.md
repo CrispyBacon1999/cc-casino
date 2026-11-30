@@ -1,6 +1,6 @@
 # Casino deployment plan
 
-Status: proposed. Nothing here has been built yet. **Decided:** the repo will be public, and emulator tests will run in GitHub Actions. HTTP is on in the server.
+Status: **phase 1 (splitting the repo) is done on this PC.** The rest hasn't been built, and nothing is on GitHub yet. **Decided:** the repo will be public, and emulator tests will run in GitHub Actions. HTTP is on in the server.
 
 ## The short version
 
@@ -29,7 +29,9 @@ Key disks stay. Keys are created at the bank and **must never go through GitHub*
 
 ---
 
-## 1. Split the repo
+## 1. Split the repo (done)
+
+The first commit is the exact 0.8.0 source. The next one makes the changes below and sets the version to 0.9.0, so the new files can't be mistaken for 0.8.0. The rest of this section is the original plan.
 
 The only file the casino needs from the reactor project is `reactor/sha256.lua`, used by `lib/net.lua` and `lib/rng.lua`.
 
@@ -286,7 +288,7 @@ Signing builds with a key kept off GitHub would protect better against a stolen 
 | Phase | Work | Done when | Size |
 |---|---|---|---|
 | **0. Check HTTP** | HTTP is on in the server. The release download check below still needs to be done before phase 3 | A computer there can download a real release file | Tiny |
-| **1. Split the repo** | Section 1, with no new features | All 210 tests pass in `cc-casino`, and a floppy install works in the emulator | Small |
+| **1. Split the repo (done)** | Section 1, with no new features | Done: all 210 tests pass with only `cc-casino`'s files loaded, and a Roulette floppy install reaches setup in the emulator | Small |
 | **2. Publish builds** | Build numbers, the bundle, emulator tests in GitHub Actions, `check_tests.py`, channels and Promote | Clean runs pass reliably, and the three kinds of test failure above all block publishing. A push that passes updates nightly. Promoting it uses the exact same files | Medium |
 | **3. Safer installs** | Shared install code, the recovery program in `/startup.lua`, data versions and the web installer | Interrupting every write, delete and move always leads to a working old or new version, or a clear stop that needs an admin. Never a mix | Large |
 | **4. Remote updates** | The updater, `drain()` and `safeToRestart()` for each program, the Updates page and rollouts | The tests below pass, including several remote updates in a row in a test world | Large |
@@ -344,7 +346,7 @@ You won't need to enroll computers again or rerun setup. Keys, balances, bets an
 | Keep install floppies? | **Yes, as a fallback** |
 | Which table should update first? | Your quietest table. You'll choose it in each rollout |
 
-**Next step:** phase 1, splitting the repo. Phase 2 can then set up the tests in Actions before anything is published.
+**Next step:** create the public GitHub repo and push to it, then start phase 2 by setting up the tests in Actions before anything is published.
 
 ## Sources
 

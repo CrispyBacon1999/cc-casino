@@ -47,7 +47,7 @@ def compress(s):  # the same as casino/archive.lua
 def groups():
     src = read("casino/manifest.lua").decode()
     def names(text):
-        return re.findall(r'"((?:casino|reactor)/[^"]+)"', text)
+        return re.findall(r'"(casino/[^"]+)"', text)
     shared = names(re.search(r"local SHARED = \{(.*?)\n\}", src, re.S).group(1))
     screen = names(re.search(r"local SCREEN = \{(.*?)\}", src, re.S).group(1))
     table = names(re.search(r"local TABLE = \{(.*?)\}", src, re.S).group(1))
