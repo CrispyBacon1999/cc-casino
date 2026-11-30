@@ -1,6 +1,21 @@
 # Casino deployment plan
 
-Status: **phase 1 (splitting the repo) is done on this PC.** The rest hasn't been built, and nothing is on GitHub yet. **Decided:** the repo will be public, and emulator tests will run in GitHub Actions. HTTP is on in the server.
+Status: **phases 1 to 3 are built. Phase 4 is built except for its screens, which need design approval** (screenshots are in `sim/casino/previews/update/`). Nothing can start a remote update until the bank's Updates page is built. Nothing has been promoted to beta or stable, and nothing has been tested in game. The rest of this file is the original plan. These parts changed:
+
+- **File replacement:** all of it is in `/startup.lua`. The floppy, web and remote installers load the same code, so there's only one version to test.
+- **Web installer:** it updates every casino package on the computer, instead of refusing a mix or being run once for each package.
+- **Testing failures:** instead of temporary branches, every Actions run feeds the checker four bad tests (failing, hanging, stopping early and skipped). Publishing needs that job to pass. Skipped tests are the reason for checking more than the exit code: 0.7.1 exits with 0 for them.
+- **Promote:** each build's size and hash are saved in `builds/` on the `channels` branch when it's published. Promote refuses a build whose bundle has changed since then.
+- **Pausing a table:** bets already placed are still played, and only new chips are blocked. UNDO can't bring chips back after CLEAR. Craps doesn't roll while only bets that stay up are left.
+- **ATM:** the 60 seconds also start when a card is put in, not just at the last touch.
+- **Emulator HTTP:** it works on this PC. Build 3's web installer worked from GitHub in the emulator. The updater was also tested with that download, including replacing the files and undoing it. That was on one computer, without a bank.
+
+**Still to do:**
+1. Get the screens approved, then build them. **The approval page can't show whether a build can be undone yet:** that needs each package's data version in `channels.json`.
+2. Test updates with several emulated computers and a real bank, including two updates in a row, a failed update and the bank restarting partway through. Run the five-seat speed test (`table_bench.lua`) during a download. Test the rest of section 6's list too.
+3. Do the phase 0 download check on the server. It must allow `release-assets.githubusercontent.com` too.
+4. Protect `main`, the `channels` branch and the `build-*` tags on GitHub. Nothing has been set up yet.
+5. Test in a test world, then go live (phase 5).
 
 ## The short version
 
@@ -289,9 +304,9 @@ Signing builds with a key kept off GitHub would protect better against a stolen 
 |---|---|---|---|
 | **0. Check HTTP** | HTTP is on in the server. The release download check below still needs to be done before phase 3 | A computer there can download a real release file | Tiny |
 | **1. Split the repo (done)** | Section 1, with no new features | Done: all 210 tests pass with only `cc-casino`'s files loaded, and a Roulette floppy install reaches setup in the emulator | Small |
-| **2. Publish builds** | Build numbers, the bundle, emulator tests in GitHub Actions, `check_tests.py`, channels and Promote | Clean runs pass reliably, and the three kinds of test failure above all block publishing. A push that passes updates nightly. Promoting it uses the exact same files | Medium |
-| **3. Safer installs** | Shared install code, the recovery program in `/startup.lua`, data versions and the web installer | Interrupting every write, delete and move always leads to a working old or new version, or a clear stop that needs an admin. Never a mix | Large |
-| **4. Remote updates** | The updater, `drain()` and `safeToRestart()` for each program, the Updates page and rollouts | The tests below pass, including several remote updates in a row in a test world | Large |
+| **2. Publish builds (done)** | Build numbers, the bundle, emulator tests in GitHub Actions, `check_tests.py`, channels and Promote | Clean runs pass reliably, and the three kinds of test failure above all block publishing. A push that passes updates nightly. Promoting it uses the exact same files | Medium |
+| **3. Safer installs (done, not tested in game)** | Shared install code, the recovery program in `/startup.lua`, data versions and the web installer | Interrupting every write, delete and move always leads to a working old or new version, or a clear stop that needs an admin. Never a mix | Large |
+| **4. Remote updates (screens and multi-computer tests left)** | The updater, `drain()` and `safeToRestart()` for each program, the Updates page and rollouts | The tests below pass, including several remote updates in a row in a test world | Large |
 | **5. Go live** | The last round of visits, then the first remote update | Every computer shows the right build, and one small remote update has worked on all of them | Small, but takes time in game |
 | **6. Later, if useful** | Automatic updates for test computers, and managing ATM item values from the bank | | Optional |
 
@@ -346,7 +361,7 @@ You won't need to enroll computers again or rerun setup. Keys, balances, bets an
 | Keep install floppies? | **Yes, as a fallback** |
 | Which table should update first? | Your quietest table. You'll choose it in each rollout |
 
-**Next step:** create the public GitHub repo and push to it, then start phase 2 by setting up the tests in Actions before anything is published.
+**Next step:** approve the update screens (see "Still to do" at the top).
 
 ## Sources
 

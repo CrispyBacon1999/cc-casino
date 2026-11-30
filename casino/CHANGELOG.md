@@ -8,14 +8,33 @@ Each entry lists the files that changed, the computers that need them, and the i
 
 | File (path on the computer) | Change | Computers to update when 0.9.0 is ready | Install disks to remake then |
 |---|---|---|---|
-| `/casino/lib/sha256.lua` | **added** (the same code as `/reactor/sha256.lua`) | Bank, every ATM and table | all five |
-| `/casino/lib/net.lua` | changed (uses the new path) | same | all five |
-| `/casino/lib/rng.lua` | changed (uses the new path) | same | all five |
-| `/casino/version.lua` | changed (new version number) | same | all five |
+| `/startup.lua` (a copy of `/casino/startup.lua`) | changed (finishes or undoes updates; remote updates never change it) | Bank, every ATM and table. **The installer must replace it** | all five |
+| `/casino/startup.lua`, `/casino/main.lua` | changed (recovery, build checks and crash counting) | Bank, every ATM and table | all five |
+| `/casino/build.lua` | **added** (build number) | same | all five |
+| `/casino/lib/bundle.lua`, `/casino/lib/installer.lua`, `/casino/lib/updater.lua` | **added** (checking, installing and downloading builds) | same | all five |
+| `/casino/lib/sha256.lua` | **added** (from `/reactor/sha256.lua`; can now hash in pieces) | same | all five |
+| `/casino/lib/net.lua`, `/casino/lib/rng.lua`, `/casino/version.lua` | changed | same | all five |
+| `/casino/bank/rollout.lua` | **added** (runs updates) | Bank | Bank |
+| `/casino/bank/server.lua`, `/casino/bank/console.lua` | changed (update messages; no Updates page yet) | Bank | Bank |
+| `/casino/atm/ui.lua` | changed (pauses before an update) | every ATM | ATM |
+| `/casino/table/runtime.lua` | changed (pauses before an update) | every table | Roulette, Craps, Blackjack |
+| `/casino/play/roulette.lua` | changed (pauses before an update) | Roulette tables | Roulette |
+| `/casino/play/craps.lua` | changed (same) | Craps tables | Craps |
+| `/casino/play/blackjack.lua` | changed (same) | Blackjack tables | Blackjack |
 | `/reactor/sha256.lua` | **no longer used** | none. The installer leaves it there, and it's harmless | none |
-| `/casino/manifest.lua` | changed (uses the new path) | disk-making computer | none |
+| `/casino/manifest.lua`, `/casino/mkdisk.lua`, `/casino/install.lua` | changed | disk-making computer | none |
 
-- **The casino now has its own repo**, `cc-casino`. Messages, saved data and settings haven't changed.
+**Not finished yet:** the bank's Updates page and the players' "Updating" screens. Their design needs approval first, so nothing can start a remote update yet.
+
+- **Installing:** the web installer and the floppies now use the same code. If installing is interrupted, the new `/startup.lua` finishes it on the next start, or you can run the installer again. If you kept your own `/startup.lua`, run the installer again. If you have your own code in `/startup.lua`, the installer asks before replacing it, and **remote updates won't work if you keep yours**.
+- **Web installer:** installs the packages you name, and updates every casino package already on that computer, so they always match. Floppies still do one package at a time.
+- **Undoing:** if a remote update crashes 3 times before its health check, the old build comes back, but only if the saved data versions match. A `HALT:` never counts as a crash. Floppy and web installs aren't undone.
+- **Before an update:** new bets and ATM transactions are blocked, but ones already under way finish. Craps bets that are up stay up, with no rolls until the pause ends. Table open/closed settings don't change.
+- **New messages:** check-ins now include build and update details. Balances, bets and their saved data haven't changed, so their data versions are all 1. The Bank also adds `/casino_data/bank/rollout.dat`, and updates use `/casino_update/`.
+- **The Bank now connects to GitHub** about every 10 minutes to see which builds are available. It sends nothing about the casino. If it can't connect, it keeps the last result and the casino carries on.
+- **Server HTTP rules** must allow `github.com`, `raw.githubusercontent.com` and `release-assets.githubusercontent.com` (where GitHub sends downloads).
+- **By hand:** nothing in `config.lua` changes, and you don't need to run setup again.
+- **The casino now has its own repo**, `cc-casino`.
 - **Don't delete `/reactor/sha256.lua`** from a computer until everything on it is 0.9.0. Version 0.8.0 needs it, and so do the reactor programs.
 
 ## 0.8.0: Free cards at the ATM

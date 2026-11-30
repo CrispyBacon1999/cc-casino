@@ -4,11 +4,11 @@ Each list is complete: a computer needs every file in its own section and nothin
 
 **Ready now:** all five packages: Bank, ATM, Roulette, Craps and Blackjack. Each game's section is added when that game is finished.
 
-Every computer also needs `/startup.lua`, a copy of `/casino/startup.lua`, so the casino starts by itself. The installer makes this copy; if you copy files by hand, make it yourself.
+Every computer also needs `/startup.lua`, a copy of `/casino/startup.lua`. It starts the casino, and finishes or undoes updates. The installer makes this copy; if you copy files by hand, make it yourself.
 
 **Files marked "created here" belong to that one computer. Don't copy them to another computer.** They hold its key, its money records or your settings. To back up a computer, stop the casino first, then copy all of `/casino_data/`. Never restore an old backup of one computer while the others carry on: its money records would no longer match theirs.
 
-**Update a computer the same way you installed it.** If you used an install disk, use a new disk to update it: the casino won't start if `version.lua` is newer than the install record. If you copied the files by hand, copy every changed file by hand.
+**Update a computer with an install disk or the web installer.** They work together, so you can switch between them. The casino won't start if its version or build doesn't match its install record. If you copied the files by hand, copy every changed file by hand. Remote updates won't work on that computer until you use an installer.
 
 ## Bank: `bank`
 
@@ -53,8 +53,10 @@ Files created here:
 
 - `/casino/config.lua` (created here) your settings (the bank has none that matter yet)
 - `/casino_data/node.dat` (created here) this computer's role
-- `/casino_data/installed.dat` (created here) which packages are installed
+- `/casino_data/installed.dat` (created here) which packages and build are installed
+- `/casino_update/` (created here) an update in progress, with its backup. Don't edit or delete it
 - `/casino_data/bank/` (created here) **all balances and keys**: `books.dat`, `books.log`, `rng.dat` and the readable `audit.log`
+- `/casino_data/bank/rollout.dat` (created here) the update channel and the rollout in progress
 - `/casino_data/bank/screen.dat` (created here) which monitor shows the dashboard
 - `/casino_data/crash.txt` (created here) the latest error, if there was one
 
@@ -105,7 +107,8 @@ Files created here:
 - `/casino/config.lua` (created here) **item values**. Keep them the same on every ATM.
 - `/casino_data/node.dat` (created here) **this computer's secret key** and its devices
 - `/casino_data/key.dat` (created here) **this computer's secret key**, only until setup is finished
-- `/casino_data/installed.dat` (created here) which packages are installed
+- `/casino_data/installed.dat` (created here) which packages and build are installed
+- `/casino_update/` (created here) an update in progress, with its backup. Don't edit or delete it
 - `/casino_data/outbox.dat` (created here) money requests waiting for the bank
 - `/casino_data/atm.dat` (created here) the transaction in progress
 - `/casino_data/crash.txt` (created here) the latest error, if there was one
@@ -161,7 +164,8 @@ Files created here:
 - `/casino/config.lua` (created here) chip values, betting time and which sounds play
 - `/casino_data/node.dat` (created here) **this computer's secret key**, its tables and their devices
 - `/casino_data/key.dat` (created here) **this computer's secret key**, only until setup is finished
-- `/casino_data/installed.dat` (created here) which packages are installed
+- `/casino_data/installed.dat` (created here) which packages and build are installed
+- `/casino_update/` (created here) an update in progress, with its backup. Don't edit or delete it
 - `/casino_data/outbox.dat` (created here) money requests waiting for the bank
 - `/casino_data/table_1.dat` and so on (created here) each table's round in progress and recent results
 - `/casino_data/rng.dat` (created here) **this computer's secret random seed**
@@ -214,7 +218,8 @@ Files created here:
 - `/casino/config.lua` (created here) chip values, betting time and which sounds play
 - `/casino_data/node.dat` (created here) **this computer's secret key**, its tables and their devices
 - `/casino_data/key.dat` (created here) **this computer's secret key**, only until setup is finished
-- `/casino_data/installed.dat` (created here) which packages are installed
+- `/casino_data/installed.dat` (created here) which packages and build are installed
+- `/casino_update/` (created here) an update in progress, with its backup. Don't edit or delete it
 - `/casino_data/outbox.dat` (created here) money requests waiting for the bank
 - `/casino_data/table_1.dat` and so on (created here) each table's point, **every player's bets that are still up**, and the roll in progress
 - `/casino_data/rng.dat` (created here) **this computer's secret random seed**
@@ -268,7 +273,8 @@ Files created here:
 - `/casino/config.lua` (created here) chip values, betting time and which sounds play
 - `/casino_data/node.dat` (created here) **this computer's secret key**, its tables and their devices
 - `/casino_data/key.dat` (created here) **this computer's secret key**, only until setup is finished
-- `/casino_data/installed.dat` (created here) which packages are installed
+- `/casino_data/installed.dat` (created here) which packages and build are installed
+- `/casino_update/` (created here) an update in progress, with its backup. Don't edit or delete it
 - `/casino_data/outbox.dat` (created here) money requests waiting for the bank
 - `/casino_data/table_1.dat` and so on (created here) each table's **shoe (the order of every card left)** and the hand in progress
 - `/casino_data/rng.dat` (created here) **this computer's secret random seed**
@@ -301,4 +307,4 @@ To install on a new computer, connect only your own disk drive, put in the insta
 
 ## Never needed in game
 
-`tests/`, `sim/`, `casino/FILES.md` and `casino/CHANGELOG.md` are only for development and reference.
+`tests/`, `sim/`, `scripts/`, `.github/`, `package.json`, `package-lock.json`, `casino/FILES.md` and `casino/CHANGELOG.md` are only for development and reference.
