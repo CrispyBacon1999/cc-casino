@@ -1,0 +1,1 @@
+These tests are meant to go wrong. `scripts/try_bad_tests.py` runs each one and checks that `check_tests.py` rejects it, so a broken test run can't publish a build. They aren't part of the casino's tests.

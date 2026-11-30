@@ -5,7 +5,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "craftos-mcp",
+        "craftos-mcp@0.7.1",
         "serve"
       ],
       "env": {}

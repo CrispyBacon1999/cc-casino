@@ -1,0 +1,8 @@
+{
+  "name": "cc-casino",
+  "private": true,
+  "description": "Only for the emulator tests. Nothing here is needed in game.",
+  "devDependencies": {
+    "craftos-mcp": "0.7.1"
+  }
+}

@@ -1,0 +1,62 @@
+# Tests every push and pull request.
+# Don't delete and recreate this workflow: its run number is the build number,
+# and it would start again from 1.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci
+
+      # Not cached: the ROM it makes must not end up in a public cache.
+      - name: Set up the emulator
+        shell: bash
+        run: |
+          set -o pipefail
+          npx --no-install craftos-mcp setup 2>&1 | tee setup.log
+          if grep -iE 'not verified|using the latest' setup.log; then
+            echo "::error::The emulator's engine wasn't verified, or isn't the pinned version."
+            exit 1
+          fi
+
+      - name: Check that bad test runs are caught
+        run: python3 scripts/try_bad_tests.py
+
+      - name: Run every test
+        env:
+          CRAFTOS_TEST_CONCURRENCY: 2
+        run: >-
+          npx --no-install craftos-mcp test tests/
+          --mc 1.21.1 --timescale 4 --timeout 300
+          --monitor seat1:3x2 --monitor seat2:3x2 --monitor dash:3x2
+          --reporter json --out test-results/results.json
+
+      - name: Check the results
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_tests.py test-results/results.json
+
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 14
