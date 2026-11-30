@@ -14,7 +14,8 @@ local K = {
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 }
 
-local function digest(msg)
+-- pause() is called every 4 KB, so hashing a big file doesn't hold everything up
+local function digest(msg, pause)
   local len = #msg
   msg = msg .. "\128" .. ("\0"):rep((55 - len) % 64)
   local bits = len * 8
@@ -25,6 +26,7 @@ local function digest(msg)
   local h = { 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19 }
   local w = {}
   for chunk = 1, #msg, 64 do
+    if pause and chunk % 4096 == 1 and chunk > 1 then pause() end
     for i = 0, 15 do
       local a, b, c, d = msg:byte(chunk + i * 4, chunk + i * 4 + 3)
       w[i] = bor(a * 2 ^ 24, b * 2 ^ 16, c * 2 ^ 8, d)
@@ -58,7 +60,7 @@ end
 local function hex(s) return (s:gsub(".", function(c) return ("%02x"):format(c:byte()) end)) end
 
 local M = {}
-function M.sha256(msg) return hex(digest(msg)) end
+function M.sha256(msg, pause) return hex(digest(msg, pause)) end
 
 function M.hmac(key, msg)
   if #key > 64 then key = digest(key) end

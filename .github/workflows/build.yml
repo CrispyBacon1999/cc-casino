@@ -38,8 +38,8 @@ jobs:
             exit 1
           fi
 
-      - name: Check that the bundle can be built and unpacked
-        run: python3 scripts/release.py 999999 "$GITHUB_SHA" && rm -r dist
+      - name: Build a bundle, and check it with the casino's Lua code
+        run: ./scripts/check_bundle.sh
 
       - name: Check that bad test runs are caught
         run: python3 scripts/try_bad_tests.py
@@ -97,10 +97,10 @@ jobs:
             fi
             mkdir published
             gh release download "$tag" --dir published
-            for f in casino.bundle casino-setup.lua; do cmp "dist/$f" "published/$f"; done
+            for f in casino.bundle get.lua casino-setup.lua; do cmp "dist/$f" "published/$f"; done
           else
             version=$(python3 -c 'import json; print(json.load(open("dist/build.json"))["version"])')
-            gh release create "$tag" dist/casino.bundle dist/casino-setup.lua \
+            gh release create "$tag" dist/casino.bundle dist/get.lua dist/casino-setup.lua \
               --target "$GITHUB_SHA" --title "Build $GITHUB_RUN_NUMBER ($version)" --latest=false \
               --notes "Made from $GITHUB_SHA after every emulator test passed. See casino/CHANGELOG.md for what changed, and the channels branch for which build each channel uses."
           fi

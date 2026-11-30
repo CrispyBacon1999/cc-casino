@@ -6,6 +6,7 @@ local SHARED = {
   "casino/version.lua", "casino/build.lua", "casino/config.default.lua", "casino/startup.lua", "casino/main.lua", "casino/setup.lua",
   "casino/lib/store.lua", "casino/lib/net.lua", "casino/lib/rng.lua", "casino/lib/sched.lua", "casino/lib/sha256.lua",
   "casino/lib/conf.lua", "casino/lib/prompt.lua", "casino/lib/keydisk.lua",
+  "casino/lib/bundle.lua", "casino/lib/installer.lua",
 }
 -- monitors and player cards: the ATM and every table
 local SCREEN = { "casino/lib/pix.lua", "casino/lib/ui.lua", "casino/lib/card.lua",

@@ -224,7 +224,8 @@ end)
 local CRASH = {}
 local saved
 -- install from /fd onto the pretend computer /box. crashAt stops it at that
--- file change (as a power cut would).
+-- file change (as a power cut would). After that, every change fails, so
+-- nothing can catch the error and carry on.
 local function install(o)
   o = o or {}
   local changes = 0
@@ -237,7 +238,7 @@ local function install(o)
     local real = f[k]
     f[k] = function(...)
       changes = changes + 1
-      if changes == o.crashAt then error(CRASH, 0) end
+      if o.crashAt and changes >= o.crashAt then error(CRASH, 0) end
       return real(...)
     end
   end
@@ -250,8 +251,9 @@ local function install(o)
       run = function(p) ran = p end }, { __index = shell }),
     sleep = function() fs.delete("/fd/package.dat") end }) -- the disk is taken out
   if pulled and not fs.exists("/fd/package.dat") then put("/fd/package.dat", pulled) end
-  if not ok and err ~= CRASH then error(err, 0) end
-  return text, ran, not ok
+  local crashed = o.crashAt ~= nil and changes >= o.crashAt
+  if not ok and not crashed then error(err, 0) end
+  return text, ran, crashed
 end
 
 local function setPkg(change) -- edit the disk's package record
@@ -352,30 +354,36 @@ T.test("install: two packages with the same role share files and must match vers
 end)
 
 T.test("install: stopped at any point, it can be run again to finish", function()
-  local at, crashes = 0, 0
+  local at, crashes, mixes = 0, 0, 0
   while true do
     at = at + 1
     sleep(0) -- this makes dozens of disks, so it has to pause
     makeDisk("bank"); newBox(); install()
     put("/box/casino_data/node.dat", "my key")
-    put("/box/casino/main.lua", "older") -- something to update
+    for _, f in ipairs(Manifest.files("bank")) do put("/box/" .. f, "older") end -- everything needs updating
     setPkg(function(t) t.version = "9.0.0" end)
     local _, _, crashed = install({ crashAt = at })
     if not crashed then break end
     crashes = crashes + 1
-    local mixed = get("/box/casino/main.lua") ~= "older" or not get("/box/casino_data/installed.dat")
-    local marked = get("/box/casino_data/installing.dat") or get("/box/casino_data/installing.dat.new")
-    if mixed and installed and (not get("/box/casino_data/installed.dat") or installed().version ~= "9.0.0") then
-      T.truthy(marked, "casino can't start mid-update, point " .. at)
+    local old, new = 0, 0
+    for _, f in ipairs(Manifest.files("bank")) do
+      local body = get("/box/" .. f)
+      if body == "older" then old = old + 1 elseif body == Manifest.pack(f, get("/" .. f)) then new = new + 1 end
+    end
+    local all = #Manifest.files("bank")
+    if old < all and new < all then
+      mixes = mixes + 1
+      T.truthy(get("/box/casino_data/installing.dat"), "casino can't start mid-update, point " .. at)
     end
     T.contains(install(), "Update finished")
     for _, f in ipairs(Manifest.files("bank")) do
       T.eq(get("/box/" .. f), Manifest.pack(f, get("/" .. f)), f)
-      T.eq(get("/box/" .. f .. ".inst"), nil)
     end
     T.eq(installed().version, "9.0.0")
     T.eq(get("/box/casino_data/node.dat"), "my key")
     T.eq(get("/box/casino_data/installing.dat"), nil)
+    T.eq(get("/box/casino_update/state.dat"), nil)
   end
-  T.truthy(crashes > 20, crashes .. " crash points")
-end, { timeout = 60 })
+  T.truthy(crashes > 40, crashes .. " crash points")
+  T.truthy(mixes > 20, mixes .. " mixes")
+end, { timeout = 200 })

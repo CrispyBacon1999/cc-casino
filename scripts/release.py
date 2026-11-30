@@ -2,6 +2,7 @@
 """Make everything a build publishes, in dist/:
 
   casino.bundle      every package's program files, with a header
+  get.lua            the web installer for this build
   casino-setup.lua   the drag-in file for making install floppies
   build.json         this build's entry for channels.json
 
@@ -13,6 +14,7 @@ always make exactly the same bundle.
 """
 import hashlib, json, pathlib, re, subprocess, sys
 
+REPO = "CrispyBacon1999/cc-casino"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
@@ -89,6 +91,17 @@ def bundle(build, commit):
     return b"CASINO1 %d\n" % len(header) + header + b"".join(bodies), version
 
 
+def web_installer(entry):
+    """get.lua only installs the bundle with exactly this hash."""
+    out = read("scripts/get.lua").decode()
+    for name, value in {"BUILD": entry["build"], "VERSION": entry["version"], "SIZE": entry["size"],
+                        "SHA256": entry["sha256"], "REPO": REPO,
+                        "SHA_LUA": read("casino/lib/sha256.lua").decode()}.items():
+        out = out.replace(f"@{name}@", str(value))
+    assert not re.search(r"@[A-Z_0-9]+@", out), "a placeholder wasn't filled in"
+    return out
+
+
 def unpack(data):
     first, rest = data.split(b"\n", 1)
     n = int(first.removeprefix(b"CASINO1 "))
@@ -118,6 +131,7 @@ def main():
     dist.mkdir(exist_ok=True)
     (dist / "casino.bundle").write_bytes(data)
     entry = {"build": build, "version": version, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    (dist / "get.lua").write_text(web_installer(entry))
     (dist / "build.json").write_text(json.dumps(entry) + "\n")
     subprocess.run([sys.executable, "sim/casino/make_bundle.py", str(build)], cwd=ROOT, check=True)
     print(f"casino.bundle: {len(files)} files, {entry}")
