@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "craftos": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "craftos-mcp",
+        "serve"
+      ],
+      "env": {}
+    }
+  }
+}

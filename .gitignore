@@ -1,0 +1,10 @@
+# Built files
+/dist/
+/sim/casino/out/
+__pycache__/
+node_modules/
+/test-results/
+
+# These can hold your settings, keys or money records. Never commit them.
+/casino/config.lua
+casino_data/

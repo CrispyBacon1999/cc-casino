@@ -1,0 +1,151 @@
+# Casino changes (newest first)
+
+Each entry lists the files that changed, the computers that need them, and the install disks to remake. If a computer has missed several updates, its newest install disk includes all of them.
+
+## 0.8.0: Free cards at the ATM
+
+| File (path on the computer) | Change | Computers to update | Install disks |
+|---|---|---|---|
+| `/casino/atm/cards.lua` | **added** (gives out new cards) | every ATM that will give out cards; other ATMs: optional | ATM |
+| `/casino/atm/ui.lua` | changed (the new card screens, a reminder to eject cards, and card chest warnings) | same | ATM |
+| `/casino/atm/setup.lua` | changed (chooses and tests the card chest) | same | ATM |
+| `/casino/version.lua` | changed (new version number) | same. Bank and tables: optional | ATM. Others: optional |
+| `/casino/manifest.lua` | changed (adds `cards.lua` to the ATM) | disk-making computer | none |
+
+- **Only ATMs need updating.** The messages between computers haven't changed. The Bank already shows ATM warnings on its **cOmputers** page and dashboard, so it needs no update to show the card chest's. If you update a table, or add a game to its computer using a 0.8.0 disk, every game on that computer must be 0.8.0.
+- **What you need:** a locked chest of **new, blank floppies** (dyed ones are fine). The chest and the ATM's drive must be on the same wired network, with their modems on and **not touching the computer**. Floppies don't stack, so a single chest holds 27 and a double chest holds 54.
+- **Updating an ATM:** let its transaction finish and take out any card. Press Q, run the new ATM disk and take the disk out. Then **run `casino/setup`**: press Enter at the key disk prompt, then again to keep the Bank ID and key. Answer `y` to keep the devices and `y` to **Set up free cards?**, then choose the chest. With the drive empty, setup moves a floppy there and back, and only turns on free cards if that works. Finally, reboot. If you don't want free cards, skip setup and just reboot.
+- **If the drive touches the computer:** connect it with a wired modem instead, then answer `n` to **Keep the current devices?** and choose them all again. Staging must be empty.
+- **Turning free cards off:** run `casino/setup`, keep the devices, answer `y` to **Change or turn off free cards?**, then `n`.
+- **How it works:** with the drive empty, a player presses **GET A FREE CARD**. The new card stays in the drive with 0 credits. Each ATM waits 30 seconds between cards. The wait slows down someone emptying the chest, but doesn't stop them, and it resets if the ATM restarts. If the ATM stops while making a card, the floppy is still in the chest or drive. If it's blank and in the drive, the player can activate it as usual.
+- **Used floppies:** any floppy with a label, files or an account is put back in the chest, and the Bank shows a warning. Take it out of the chest. Don't store cards there: if the ATM stops while checking one, that card stays in the drive. If the ATM can't put one back, it stops giving out cards until it restarts. **Check its drive before you restart it.** The ATM doesn't take back a floppy if it notices that a player swapped it.
+- **Warnings at the Bank:** 5 or fewer cards left, no cards left, can't reach the card chest, used floppies in it, or a floppy that couldn't be put back. If the vault is empty or can't be reached, that warning is shown instead.
+- **If you copied files by hand**, copy every ATM file listed above together, then run setup as above and reboot.
+- **Disk-making computer:** drag in the new `dist/casino-setup.lua`, run it and remake the ATM disk. If you copy files there by hand instead, copy every file listed above, including `manifest.lua`. `mkdisk.lua`, `install.lua` and `archive.lua` haven't changed. Every disk you make there will be version 0.8.0.
+- **If you're updating from before 0.7.0**, read the notes for the versions in between too.
+- **By hand:** nothing in `config.lua` changes.
+
+## 0.7.0: Key disks
+
+| File (path on the computer) | Change | Computers to update | Install disks |
+|---|---|---|---|
+| `/casino/lib/keydisk.lua` | **added** (writes, reads and erases key disks) | Bank. ATMs and tables: only before you next run setup there with a key disk | all five |
+| `/casino/bank/console.lua` | changed (writes keys to floppies) | Bank | Bank |
+| `/casino/setup.lua` | changed (uses key disks, and saves a working key until setup is finished) | same as `keydisk.lua` | all five |
+| `/casino/version.lua` | changed (new version number) | same as `keydisk.lua` | all five |
+| `/casino/manifest.lua` | changed (adds `keydisk.lua` to every package) | disk-making computer | none |
+
+- **Using a key disk:** connect a disk drive to the Bank. Press **O**, choose **Enroll a computer**, then put in a blank floppy and answer `y`. Put that floppy in a drive on the new computer when its setup asks for it. Check the drive and bank ID it shows, then answer `y`. Once the key works, setup saves it and erases it from the floppy, so you can use the floppy again. You can still type the key instead.
+- **Lost a key?** Press **O**, then choose **Copy a computer's key to a floppy**. The computer keeps the same key, so you don't need to revoke it.
+- **Keep a key disk safe until it's erased.** Anyone who has it, or a copy of its file, can act as that computer. If one goes missing, revoke that computer's key and enroll it again, after letting its bets and transactions finish. The Bank won't write keys to player cards, floppies with other files, or floppies with any label except `Casino Key`. Install disks still never hold keys.
+- **Only use drives players can't reach** for key disks. Setup won't use a key until you confirm it, because someone could leave a fake one in a drive. **Say no if you didn't put the disk there or the bank ID is wrong.**
+- **If setup stops early:** a key that worked is kept in `/casino_data/key.dat` until setup is finished. At the key prompts, press Enter to keep it.
+- **Updating:** the messages between computers haven't changed, so 0.6.0 ATMs and tables that are already set up keep working. First close the tables at the bank, and let play and ATM transactions finish. Press Q on the Bank, run the new Bank disk, take the disk out and reboot, then reopen the tables. If you update an ATM or table, do the same there. If several games share a computer, use a new disk for each before rebooting. You don't need to run setup again. If you're updating from before 0.6.0, read the 0.6.0 notes too.
+- **If you copied files by hand**, copy every file listed above for that computer together, then reboot.
+- **Disk-making computer:** drag in the new `dist/casino-setup.lua`, run it and remake the disks. If you copy files there by hand instead, copy every file listed above, including `manifest.lua`. `mkdisk.lua`, `install.lua` and `archive.lua` haven't changed. Every disk you make there will be version 0.7.0.
+- **By hand:** nothing in `config.lua` changes.
+
+## 0.6.0: Renaming tables and computers
+
+| File (path on the computer) | Change | Computers to update | Install disks |
+|---|---|---|---|
+| `/casino/bank/ledger.lua` | changed (stores new names) | Bank | Bank |
+| `/casino/bank/server.lua` | changed (sends each table its new name) | Bank | Bank |
+| `/casino/bank/console.lua` | changed (**Rename** for tables, **Rename a computer**; a blank name now cancels enrolling) | Bank | Bank |
+| `/casino/bank/dashboard.lua` | changed (shows new names) | Bank | Bank |
+| `/casino/table/runtime.lua` | changed (shows its new name on the computer and in warnings) | every table: optional, but recommended | Roulette, Craps, Blackjack |
+| `/casino/table/setup.lua` | changed (shows new names, and won't reuse one; **a blank table name now cancels** instead of adding a table with no name) | every table: same | Roulette, Craps, Blackjack |
+| `/casino/setup.lua` | changed (gets new names from the bank; no difference on the Bank or ATMs) | Bank (with its update). Every table: same. ATMs: optional | all five (ATM: optional) |
+| `/casino/version.lua` | changed (new version number) | same as `/casino/setup.lua` | same as `/casino/setup.lua` |
+
+- **Only the Bank has to be updated to rename things.** Older tables and ATMs keep working. Until a table is updated, the bank's lists and dashboard show its new name, but its own computer, its setup and its warnings (which also appear on the dashboard) show the old one. A 0.6.0 table also works with an older bank, but can't be renamed there.
+- **Renaming a table:** at the bank, press **T**, choose the table, then **Rename**. You can do this while people are playing. Its bets, limits, settings and profit are kept. The original name stays as its hidden ID: the table's page at the bank shows it as "Set up as", and it still appears in the log.
+- **Renaming a computer:** at the bank, press **O**, then choose **Rename a computer** and enter its ID. Its key doesn't change, and it can keep running.
+- **Names already in use:** the bank won't give two tables on one computer the same name. A removed table still counts if it's in the bank's list. Setup on an updated table computer won't reuse the current or original name of any table still set up there.
+- **Don't remove and add a table just to rename it.** That still makes a new table with no history. If you add a table with a removed table's original name, it takes over that table's settings, profit and any new name.
+- **Updating:** update the Bank first. Close the tables at the bank and let play and ATM transactions finish. Press Q on the Bank, run the new Bank disk, take the disk out and reboot. Then update the table computers the same way, and reopen the tables. If several games share a computer, run a new disk for every game installed there before you reboot: all its packages must be 0.6.0. You don't need to run setup again. Balances, keys, settings and bets are kept.
+- **If you copied files by hand** instead of using a disk, copy every file listed above for that computer together, then reboot.
+- **Don't go back to an older Bank version after renaming anything.** It can't read the renames in its records, so it might not start.
+- **Disk-making computer:** drag in the new `dist/casino-setup.lua`, run it, and remake the disks you need. If you copy files there by hand instead, copy every file listed above. `manifest.lua`, `mkdisk.lua`, `install.lua` and `archive.lua` haven't changed. Every disk you make there will be version 0.6.0.
+- **By hand:** nothing in `config.lua` changes.
+
+## 0.5.0: Bank dashboard
+
+| File (path on the computer) | Change | Computers to update | Install disks |
+|---|---|---|---|
+| `/casino/bank/dashboard.lua` | added | Bank | Bank |
+| `/casino/bank/console.lua` | changed (**D** key, and the dashboard's status on the overview) | Bank | Bank |
+| `/casino/lib/pix.lua`, `/casino/lib/ui.lua`, `/casino/lib/devices.lua`, `/casino/table/widgets.lua` | added to the Bank (the files themselves haven't changed) | Bank | Bank |
+| `/casino/version.lua` | changed (new version number only) | Bank. ATMs and tables: optional | Bank. Others: optional |
+| `/casino/manifest.lua` | changed (adds the new Bank files) | disk-making computer | none |
+
+- **Only the Bank needs updating.** ATMs and tables keep working as they are, and the messages between computers haven't changed. If you do update one, or add a game to a computer using a 0.5.0 disk, every package on that computer must be 0.5.0.
+- **Updating the Bank:** bets, payouts and ATM transactions wait while the bank is stopped, so first close the tables at the bank and let play and ATM transactions finish. Press Q on the bank, run the new Bank disk, take the disk out and reboot. Then reopen the tables. You don't need to run setup again. Balances, keys and settings are kept.
+- **If you copied the Bank's files by hand** instead of using a disk, copy every file listed above for the Bank together, then reboot.
+- **Choosing the monitor:** connect an advanced monitor (3x2 or larger) where only admins can see it, then press **D** on the bank's console. The choice is remembered after a restart. The dashboard is off until you choose one.
+- **Disk-making computer:** copy over everything in the Bank section of `FILES.md` and the new `casino/manifest.lua`, then run `casino/mkdisk bank`. The other disk-making files haven't changed since 0.3.0. If you're updating from before 0.3.0, also copy `casino/archive.lua`, `install.lua` and `mkdisk.lua`. Every disk you make there will be version 0.5.0.
+- **By hand:** nothing in `config.lua` changes.
+
+## 0.4.0: Blackjack
+
+| File (path on the computer) | Change | Computers to update | Install disks |
+|---|---|---|---|
+| Everything in the **Blackjack** section of `FILES.md` | added | each new Blackjack table computer | Blackjack (new) |
+| `/casino/version.lua` | changed (new version number only) | Roulette and Craps tables: **only if they'll also run blackjack**. Bank and ATMs: optional | Roulette and Craps: only for those computers. Bank and ATM: optional |
+| `/casino/manifest.lua` | changed (adds Blackjack) | disk-making computer | none |
+
+- **Blackjack on its own computer:** nothing else has to be updated. Roulette, craps, the bank and ATMs haven't changed, and neither have the messages between computers.
+- **Blackjack with other games on one computer:** every game there must be 0.4.0. Close its tables at the bank and let their bets and payments finish, then press Q on the computer. Run a new disk for each game already there, then the Blackjack disk. Between disks, it's normal for the casino to say that packages need updating. Then run `casino/setup` to add the blackjack table, reboot, and reopen the tables at the bank.
+- **Updating anything installed from a disk:** stop the casino, use a new disk, then reboot. Don't copy the files by hand, because the casino won't start if `version.lua` doesn't match the install record. If you originally copied its files by hand, copy every changed file for that computer together. You don't need to run setup again unless you're adding a table.
+- **Blackjack tables:** install with the new Blackjack disk and enroll each computer at the bank as a **Table**. Lock the computer away, because its files show which cards come next. Doubles, splits and insurance are extra bets that can go over the table maximum, so leave room for them in the house funds.
+- **Disk-making computer:** copy over everything in the Blackjack section of `FILES.md` and the new `casino/manifest.lua`. The other disk-making files haven't changed since 0.3.0. If you're updating from before 0.3.0, also copy `casino/archive.lua`, `install.lua` and `mkdisk.lua`. Then run `casino/mkdisk blackjack`. Every disk you make there will be version 0.4.0.
+- **By hand:** nothing. Blackjack uses the same `config.lua` settings as the other games.
+
+## 0.3.0: Craps
+
+| File (path on the computer) | Change | Computers to update | Install disks |
+|---|---|---|---|
+| Everything in the **Craps** section of `FILES.md` | added | each new Craps table computer | Craps (new) |
+| `/casino/table/runtime.lua` | changed (lets a game use its own money code) | Roulette tables: optional, **unless they'll also run craps** | Roulette: same |
+| `/casino/table/setup.lua` | changed (also checks for bets that are still up) | Roulette tables: same | Roulette: same |
+| `/casino/table/widgets.lua` | changed (two glowing colors at once) | Roulette tables: same | Roulette: same |
+| `/casino/version.lua` | changed | Roulette tables: same. Bank and ATMs: optional | Roulette: same. Bank and ATM: optional |
+| `/casino/manifest.lua` | changed (adds Craps) | disk-making computer | none |
+| `/casino/mkdisk.lua`, `/casino/install.lua` | changed (disks are now compressed) | disk-making computer | none |
+| `/casino/archive.lua` | added (compresses install disks) | disk-making computer | none |
+
+- **Craps on its own computer:** nothing else has to be updated. The messages between computers haven't changed, and roulette, the bank and ATMs work the same as before.
+- **Craps and roulette on one computer:** both must be 0.3.0. Stop the casino (press Q) and run the new Roulette disk, then the new Craps disk. Then run `casino/setup` to add the craps table, and reboot. Between the two disks, the casino may say that packages need updating. That's normal.
+- **Updating anything installed from a disk:** stop the casino, use a new disk, then reboot. Don't copy the files by hand, because the casino won't start if `version.lua` doesn't match the install record. If you originally copied its files by hand, copy every changed file for that computer together. You don't need to run setup again unless you're adding a table.
+- **Craps tables:** install with the new Craps disk and enroll each computer at the bank as a **Table**. Keep its chunk loaded, and make sure the house has enough funds. The house sets aside enough to cover each bet from the start, and craps bets can stay up for many rolls, so those funds stay tied up longer than in roulette.
+- **Disk-making computer:** copy over everything in the Craps section of `FILES.md` (this includes the changed shared files) and all four `maker` files: `casino/archive.lua` (new), `install.lua`, `manifest.lua` and `mkdisk.lua`. **Update them all together:** the old ones can't make a craps disk because it's too big without compression. Then run `casino/mkdisk craps`. Every disk you make there will be version 0.3.0.
+- **Install disks:** each disk now holds its files in one compressed archive, so every package fits easily. You install the same way as before. The installer checks every file before it changes anything. Disks you made before still work on new computers, but they can't go over a newer version.
+- **By hand:** nothing. Craps uses the same `config.lua` settings as roulette. Bet limits at the bank apply to all of a player's bets in play, odds included.
+
+## 0.2.0: Roulette
+
+| File (path on the computer) | Change | Computers to update | Install disks |
+|---|---|---|---|
+| Everything in the **Roulette** section of `FILES.md` | added | each new Roulette table computer | Roulette (new) |
+| `/casino/config.default.lua` | changed (table settings added) | Bank and ATMs: optional | Bank and ATM: optional |
+| `/casino/lib/conf.lua` | changed (checks the table settings) | Bank and ATMs: optional | Bank and ATM: optional |
+| `/casino/version.lua` | changed | Bank and ATMs: optional | Bank and ATM: optional |
+| `/casino/manifest.lua` | changed (adds Roulette and smaller disk copies) | disk-making computer | none |
+| `/casino/mkdisk.lua` | changed (makes smaller disk copies) | disk-making computer | none |
+
+- **Bank and ATMs:** version 0.1.0 works with roulette tables, and nothing they do has changed, so you don't need to update them. If you do update one that was installed from a disk, **use a new install disk and don't copy the files by hand**. The casino won't start if `version.lua` doesn't match the install record. If you originally copied its files by hand, copy all three together. Then reboot it. There's no set order, and setup doesn't need to be run again.
+- **Roulette tables:** install with the new Roulette disk, then enroll each computer at the bank as a **Table**. Before anyone can bet, move credits to the house.
+- **Disk-making computer:** copy over everything in the Roulette section of `FILES.md`, plus the new `casino/manifest.lua` **and** `casino/mkdisk.lua`. With the old `mkdisk.lua`, the Roulette package doesn't fit on a floppy. Then run `casino/mkdisk roulette`. It'll be version 0.2.0, so any Bank or ATM disks you make there will be too.
+- **Disk copies:** files on install disks no longer have indentation or comment lines (except `config.default.lua`). They're the same program, and line numbers in errors still match.
+- **By hand:** nothing. Any setting missing from your `config.lua` uses the default.
+
+## 0.1.0: Bank and ATM (first version)
+
+| File (path on the computer) | Change | Computers to update | Install disks |
+|---|---|---|---|
+| Everything in the **Bank** section of `FILES.md` | added | new Bank computer | Bank |
+| Everything in the **ATM** section of `FILES.md` | added | each new ATM | ATM |
+
+- **Order:** set up the Bank first, then enroll each ATM at the bank.
+- **Disk-making computer:** copy over the Bank, ATM and `maker` lists in `FILES.md`, then run `casino/mkdisk bank` and `casino/mkdisk atm`.
+- **By hand:** check the item values in `/casino/config.lua` on every ATM before players use it. All ATMs need the same values.
