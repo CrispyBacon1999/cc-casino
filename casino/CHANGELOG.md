@@ -2,6 +2,26 @@
 
 Each entry lists the files that changed, the computers that need them, and the install disks to remake. If a computer has missed several updates, its newest install disk includes all of them.
 
+## 1.0.2: Blackjack and roulette wait for everyone to bet
+
+| File (path on the computer) | Change | Computers to update | Install disks to remake |
+|---|---|---|---|
+| `/casino/play/blackjack.lua` | changed (DEAL waits for seated players who haven't bet) | Blackjack tables | Blackjack |
+| `/casino/play/roulette.lua` | changed (READY waits for seated players who haven't bet) | Roulette tables | Roulette |
+| `/casino/table/runtime.lua` | changed (checks whether a seated player can still bet) | every table | Roulette, Craps, Blackjack, Slots |
+| `/casino/version.lua`, `/casino/build.lua` | changed (new version and build numbers) | Bank, every ATM and table, so their builds match | all six |
+
+No files were added or removed. Only blackjack and roulette play differently since 1.0.1. Craps and slots share the changed `runtime.lua`, but don't use the new check.
+
+- **What changed:** pressing **DEAL** (blackjack) or **READY** (roulette) used to close betting as soon as everyone **with a bet** was ready. Anyone still choosing a bet was locked out until the next round. Now betting closes once every seated player who can bet has bet and pressed the button, or when the betting timer runs out (`bettingTime`, 30 seconds by default, from the first bet).
+- **Who it doesn't wait for:** empty seats, cards that are blocked, not activated or below the table minimum, and seats whose monitor is missing or too small. Roulette also doesn't wait for a card whose late bet is still being refunded. Before an update, it only waits for players who have already bet.
+- **If someone sits out with their card in:** the round starts when the timer runs out. If they eject their card, it stops waiting for them.
+- **To update:** use the Bank's Updates page once this build is on your channel. **Order:** the Bank, then one table you check (a Blackjack or Roulette table if you can), then the rest. They restart by themselves. If you use the installer instead, update the Bank first, then every other computer, and reboot each one. If you skipped 1.0.1, read its notes too, because it changes craps. From 0.9.0 or older, also follow the 1.0.0 notes and [UPGRADE_1.0.0.md](UPGRADE_1.0.0.md).
+- **Can be undone:** the same as 1.0.0. Saved data hasn't changed, so its versions are still 1.
+- **Needs a newer bank:** no (`minBank` is 0).
+- **Setup and by hand:** from 1.0.0 or 1.0.1, nothing. Don't run setup again, and leave `config.lua` and `/startup.lua` alone.
+- **Disk-making computer:** only if you use floppies. Run `casino-setup.lua` from the **1.0.2 build's release**, then remake all six disks: Bank, ATM, Roulette, Craps, Blackjack and Slots. Don't use one you built yourself: it's build 0.
+
 ## 1.0.1: Craps bets go back to the card when it's ejected
 
 | File (path on the computer) | Change | Computers to update | Install disks to remake |

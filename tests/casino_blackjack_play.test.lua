@@ -244,7 +244,8 @@ T.test("a new shoe: the shuffle pause draws every screen, and an old shoe is rep
     T.truthy(heard("hat") > 0)
     local first = t.money.st.game.shoe.cards
     t.money.st.game.shoe.pos = 300 -- past the cut
-    press(1, "again"); press(1, "ready"); phase("deal", 5)
+    for i = 1, 2 do press(i, "again"); press(i, "ready") end
+    phase("deal", 5)
     T.eq(t.play.data.shuffled, true); T.neq(t.money.st.game.shoe.cards, first)
     untilTrue("dealt", function() return t.play.shown and t.play.shown.dealer == 2 end, 10)
   end)
@@ -269,6 +270,57 @@ T.test("betting: circle, undo, clear, limits and help", function()
   end)
   T.eq(B.bal.d1, 1000)
 end, { timeout = 60 })
+
+T.test("DEAL waits for seated players who haven't bet yet", function()
+  t = newTable()
+  play(function()
+    phase("betting"); insert(1, 1); insert(2, 2)
+    stack("10 10 6 9 9 10 10")
+    bet(1); press(1, "ready"); sleep(2)
+    T.eq(t.play.phase, "betting"); T.eq(t.seats[1].ready, true)
+    shows(1, "Waiting for the other players")
+    bet(2); sleep(1); T.eq(t.play.phase, "betting") -- and while they're still choosing
+    press(2, "ready"); phase("deal", 5)
+    T.eq(#t.play.data.hand.players, 2)
+  end)
+end, { timeout = 60 })
+
+T.test("DEAL doesn't wait past the timer, or for someone who leaves", function()
+  t = newTable()
+  play(function()
+    phase("betting"); insert(1, 1); insert(2, 2)
+    local t0 = os.clock()
+    start("10 6 9 10 10", 1)
+    phase("deal", 25) -- nobody else bets: the timer deals
+    local waited = os.clock() - t0
+    T.truthy(waited > 15 and waited < 24, "waited " .. waited)
+    T.eq(#t.play.data.hand.players, 1)
+    myTurn(1); press(1, "stand"); phase("result"); phase("betting")
+    start("10 6 9 10 10", 1); sleep(1)
+    T.eq(t.play.phase, "betting")
+    remove(2); phase("deal", 3)
+  end)
+end, { timeout = 120 })
+
+T.test("DEAL doesn't wait for a card that can't bet", function()
+  for _, why in ipairs({ "poor", "inactive", "frozen", "no screen", "update" }) do
+    t = newTable()
+    if why == "poor" then B.bal.d2 = 4 elseif why == "inactive" then B.bal.d2 = nil end
+    play(function()
+      phase("betting"); insert(1, 1); insert(2, 2)
+      if why == "frozen" then t.seats[2].acct.frozen, t.seats[2].looked = true, os.clock() + 99 end
+      if why == "no screen" then monitorGone = "seat2"; os.queueEvent("peripheral_detach", "seat2"); sleep(0.5) end
+      stack("10 6 9 10 10"); bet(1)
+      if why == "update" then t:drain(true) end
+      press(1, "ready")
+      local ok = pcall(phase, "deal", 4)
+      T.truthy(ok, "waited for seat 2: " .. why)
+      T.eq(#t.play.data.hand.players, 1)
+    end)
+    monitorGone = nil
+    os.queueEvent("peripheral", "seat2")
+  end
+end, { timeout = 120 })
 
 T.test("double and split: the bank approves first, then the cards come", function()
   t = newTable()
@@ -548,10 +600,10 @@ end)
 T.test("before an update: no new bets, but a hand can be finished", function()
   t = newTable()
   play(function()
-    phase("betting"); insert(1, 1); insert(2, 2)
+    phase("betting"); insert(1, 1)
     T.eq(t.play:idle(), true)
     start("10 6 9 10 10", 1) -- 19 against 6, a hidden 10 and a 10
-    myTurn(1)
+    myTurn(1); insert(2, 2)
     t:drain(true)
     T.eq(select(2, t.play:idle()), "a hand is being played")
     press(1, "stand")

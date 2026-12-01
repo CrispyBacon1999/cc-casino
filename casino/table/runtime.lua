@@ -141,6 +141,16 @@ function Table:problem(seat)
   if a.frozen then return "This card is blocked", "Please see an admin" end
 end
 
+-- Could a player with no bet still join this round? Blackjack and roulette wait
+-- for them, but never past the betting timer, so someone who just sits there
+-- can't stop the game.
+function Table:mayBet(seat)
+  if not seat.card or self.draining or not self.set or not self.set.open or not seat.screen:ready() then return false end
+  local a = seat.acct
+  if not a then return true end -- still reading the card
+  return not self:problem(seat) and (a.bal or 0) >= self.set.min
+end
+
 function Table:ui()
   while true do
     local ev, a, b, c = os.pullEvent()

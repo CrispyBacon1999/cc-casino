@@ -781,6 +781,8 @@ function Play:betting()
       if seat.bet > 0 then
         any = true
         allReady = allReady and seat.ready
+      elseif t:mayBet(seat) then
+        allReady = false
       end
     end
     if not any then

@@ -191,6 +191,61 @@ T.test("betting: chips, undo, clear, limits, ready and repeat", function()
   end)
 end, { timeout = 120 })
 
+T.test("READY waits for seated players who haven't bet yet", function()
+  t = newTable()
+  play(function()
+    phase("betting"); insert(1, 1); insert(2, 2)
+    press(1, "chip5"); bet(1, "red"); press(1, "ready"); sleep(2)
+    T.eq(t.play.phase, "betting"); T.eq(t.seats[1].ready, true)
+    shows(1, "Waiting for the other players")
+    press(2, "chip5"); bet(2, "black"); sleep(1)
+    T.eq(t.play.phase, "betting") -- and while they're still choosing
+    press(2, "ready"); phase("spin", 5)
+    T.eq(#t.play.round.bets, 2)
+  end)
+end, { timeout = 60 })
+
+T.test("READY doesn't wait past the timer, or for someone who leaves", function()
+  t = newTable()
+  play(function()
+    phase("betting"); insert(1, 1); insert(2, 2)
+    local t0 = os.clock()
+    press(1, "chip5"); bet(1, "red"); press(1, "ready")
+    phase("spin", 25) -- nobody else bets: the timer starts the spin
+    local waited = os.clock() - t0
+    T.truthy(waited > 15 and waited < 24, "waited " .. waited)
+    T.eq(#t.play.round.bets, 1)
+    phase("result"); phase("betting")
+    bet(1, "red"); press(1, "ready"); sleep(1)
+    T.eq(t.play.phase, "betting")
+    remove(2); phase("spin", 3)
+  end)
+end, { timeout = 120 })
+
+T.test("READY doesn't wait for a card that can't bet", function()
+  for _, why in ipairs({ "poor", "inactive", "frozen", "late refund", "no screen", "update" }) do
+    t = newTable()
+    if why == "poor" then B.bal.d2 = 4 elseif why == "inactive" then B.bal.d2 = nil end
+    play(function()
+      phase("betting"); insert(1, 1); insert(2, 2)
+      if why == "frozen" then t.seats[2].acct.frozen, t.seats[2].looked = true, os.clock() + 99 end
+      if why == "late refund" then
+        local isLate = t.money.isLate
+        t.money.isLate = function(m, acct) return acct == "d2" or isLate(m, acct) end
+      end
+      if why == "no screen" then monitorGone = "seat2"; os.queueEvent("peripheral_detach", "seat2"); sleep(0.5) end
+      press(1, "chip5"); bet(1, "red")
+      if why == "update" then t:drain(true) end
+      press(1, "ready")
+      local ok = pcall(phase, "spin", 4)
+      T.truthy(ok, "waited for seat 2: " .. why)
+      T.eq(#t.play.round.bets, 1)
+    end)
+    monitorGone = nil
+    os.queueEvent("peripheral", "seat2")
+  end
+end, { timeout = 120 })
+
 T.test("removing a card cancels unconfirmed bets, but confirmed bets still pay it", function()
   t = newTable()
   play(function()
@@ -321,7 +376,7 @@ T.test("losing a speaker or a monitor mid-round changes nothing, and they reconn
   t = newTable()
   play(function()
     phase("betting"); insert(1, 1); insert(2, 2)
-    for i = 1, 2 do press(i, "chip5"); bet(i, "red") end -- both bet first: the round starts once every bettor is ready
+    for i = 1, 2 do press(i, "chip5"); bet(i, "red") end
     for i = 1, 2 do press(i, "ready") end
     phase("spin")
     speakerBroken = true
