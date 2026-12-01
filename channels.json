@@ -14,7 +14,7 @@
     "version": "0.9.0"
   },
   "nightly": {
-    "build": 10,
+    "build": 12,
     "data": {
       "atm": 1,
       "bank": 1,
@@ -24,8 +24,8 @@
       "slots": 1
     },
     "minBank": 0,
-    "sha256": "5749e5a83ae62686f0f1f04cdfdb8fe97e5aa1249dec73583c03cf107eaf46e5",
-    "size": 417125,
+    "sha256": "0b3c5eff1dafe8711a170f4793936a8c6fbba29274c4c9e45587ed370359831c",
+    "size": 419888,
     "version": "0.9.0"
   },
   "stable": {

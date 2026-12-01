@@ -1,0 +1,1 @@
+{"build": 12, "version": "0.9.0", "size": 419888, "sha256": "0b3c5eff1dafe8711a170f4793936a8c6fbba29274c4c9e45587ed370359831c", "minBank": 0, "data": {"atm": 1, "bank": 1, "blackjack": 1, "craps": 1, "roulette": 1, "slots": 1}}
