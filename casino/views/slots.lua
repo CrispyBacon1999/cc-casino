@@ -169,18 +169,22 @@ function V.pays(screen, s)
     end
   else
     local tw, keys = Theme.tileSize(m), listed(m)
+    -- keep symbols off the edge, like the reels do: move small ones over by a
+    -- cell. There's no room to move big ones, so use their narrow art instead.
+    local x, side = 2, nil
+    if tw > 3 then x, side = 1, "left" end
     for i = 1, PER_PAGE do
       local key = keys[(s.page - 1) * PER_PAGE + i]
       if key then
         local y, def = 4 + (i - 1) * 5, m.symbols[key]
-        Theme.tile(m, key, C.reelA):stamp(c, 1, y, screen.rgb)
+        Theme.tile(m, key, C.reelA, side):stamp(c, x, y, screen.rgb)
         local rows = {}
         for n = m.reels * m.rows, 1, -1 do
-          if def.pays and def.pays[n] then rows[#rows + 1] = ("%d: %s"):format(n, credits(s, def.pays[n], 14 - tw - 3)) end
+          if def.pays and def.pays[n] then rows[#rows + 1] = ("%d: %s"):format(n, credits(s, def.pays[n], 12 - x - tw)) end
         end
         if def.wild then table.insert(rows, 1, def.mult and "WILD x" .. def.mult or "WILD") end
         if def.scatter and #rows < 4 then table.insert(rows, 1, "BONUS") end
-        for j, text in ipairs(rows) do c:text(tw + 2, y + j - 1, text, C.cream) end
+        for j, text in ipairs(rows) do c:text(x + tw + 1, y + j - 1, text, C.cream) end
       end
     end
   end

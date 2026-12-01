@@ -73,28 +73,57 @@ local LETTERS = {
 }
 Theme.LETTERS = LETTERS
 
+-- the same letters, 4 wide, for the outer reels
+local NARROW = {
+  A = { ".##.", "####", "#..#", "#..#", "####", "####", "#..#", "#..#", "#..#" },
+  K = { "##.#", "##.#", "###.", "##..", "##..", "###.", "##.#", "##.#", "##.#" },
+  Q = { ".##.", "#..#", "#..#", "#..#", "#..#", "#..#", "####", ".##.", "..##" },
+  J = { "..##", "..##", "..##", "..##", "..##", "..##", "#.##", "####", ".##." },
+}
+
 local cache = setmetatable({}, { __mode = "k" }) -- machine -> drawn symbols
 
 -- One symbol on a solid background. Art is rows of palette colors, where "."
 -- shows the background. `letter` draws A, K, Q or J instead, in `color`.
-function Theme.tile(m, key, bg)
+--
+-- A block character's bottom-right pixel is always its background color, and
+-- the monitor stretches the background of its edge cells into its border. So
+-- symbols must never touch the screen's first two pixels or its last one, or
+-- they smear into the border. side ("left" or "right") draws a symbol for that
+-- side of the screen, 2 pixels narrower than its space: from `narrow` art, or
+-- the middle of `art` if there isn't any.
+function Theme.tile(m, key, bg, side)
   local tw, th = Theme.tileSize(m)
   cache[m] = cache[m] or {}
-  local id = key .. bg
+  local id = key .. bg .. (side or "")
   if cache[m][id] then return cache[m][id] end
   local b = Pix.buffer(tw * 2, th * 3)
   b:rect(0, 0, b.w, b.h, bg)
   local def = m.symbols[key] -- nil if a saved round is from an older version of this machine
+  local rows, map
   if def and def.art then
-    local map = {}
+    rows, map = side and def.narrow or def.art, {}
     for i = 0, 15 do map[("%x"):format(i)] = ("%x"):format(i) end
-    b:art(math.floor((b.w - #def.art[1]) / 2), math.floor((b.h - #def.art) / 2), def.art, map)
   elseif def and def.letter then
-    local rows = LETTERS[def.letter]
-    b:art(math.floor((b.w - 5) / 2), math.floor((b.h - #rows) / 2), rows, { ["#"] = def.color or C.cream })
+    rows, map = (side and NARROW or LETTERS)[def.letter], { ["#"] = def.color or C.cream }
+  end
+  if rows then
+    local x = math.ceil((b.w - #rows[1]) / 2)
+    if side then
+      local w, cut = b.w - 2, {}
+      local skip = math.max(0, math.floor((#rows[1] - w) / 2))
+      for i, row in ipairs(rows) do cut[i] = row:sub(skip + 1, skip + w) end
+      rows, x = cut, side == "left" and 2 or 1
+    end
+    b:art(x, math.floor((b.h - #rows) / 2), rows, map)
   end
   cache[m][id] = b
   return b
+end
+
+-- which side of the screen a reel is on, or nil if it's in the middle
+function Theme.side(m, reel)
+  return reel == 1 and "left" or reel == m.reels and "right" or nil
 end
 
 local function paste(to, tile, x, y)
@@ -116,7 +145,7 @@ function Theme.reels(m, step, plan, t, glow, before)
   for _, cell in ipairs(step.held or {}) do held[cell] = true end
   for reel = 1, m.reels do
     local x, bg = (reel - 1) * w, reel % 2 == 1 and C.reelA or C.reelB
-    local strip, left = strips[reel], plan.stops[reel] - t
+    local strip, left, side = strips[reel], plan.stops[reel] - t, Theme.side(m, reel)
     if left > 0 and step.kind == "spin" then
       -- the strip slides down until it reaches its stop
       local at = step.stops[reel] + left * Theme.SPEED
@@ -124,7 +153,7 @@ function Theme.reels(m, step, plan, t, glow, before)
       local shift = math.floor((at - first) * h)
       for row = 0, m.rows do
         local i = (first + row - 1) % #strip + 1
-        paste(buf, Theme.tile(m, strip:sub(i, i), bg), x, row * h - shift)
+        paste(buf, Theme.tile(m, strip:sub(i, i), bg, side), x, row * h - shift)
       end
     else
       local grid = done and not before and step.final or step.grid
@@ -137,7 +166,7 @@ function Theme.reels(m, step, plan, t, glow, before)
         elseif held[cell] or done and glow and glow[cell] then
           back = C.glow
         end
-        paste(buf, Theme.tile(m, key, back), x, (row - 1) * h)
+        paste(buf, Theme.tile(m, key, back, side), x, (row - 1) * h)
       end
     end
   end
