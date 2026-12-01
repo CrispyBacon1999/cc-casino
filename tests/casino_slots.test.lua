@@ -317,6 +317,52 @@ T.test("timing: held reels don't move, and slowing down gives nothing away", fun
   T.eq(plan({}, { kind = "pick" }).length, 0)
 end)
 
+T.test("symbols never spill into the monitor's border", function()
+  local Pix = require("casino.lib.pix")
+  local back = { [Theme.C.reelA] = true, [Theme.C.reelB] = true, [Theme.C.glow] = true }
+  for _, id in ipairs(S.installed()) do
+    local m = S.load(id)
+    local tw, th = Theme.tileSize(m)
+    for key, def in pairs(m.symbols) do
+      local w = tw * 2 - 2
+      for _, side in ipairs({ "left", "right" }) do
+        if def.narrow then
+          T.eq(#def.narrow, #def.art, id .. key)
+          for _, row in ipairs(def.narrow) do
+            T.eq(#row, w, id .. " " .. key)
+            T.eq(row:find("[^%x%.]"), nil, id .. " " .. key)
+          end
+        elseif def.art then
+          T.eq((#def.art[1] - w) % 2, 0, id .. " " .. key .. " needs narrow art")
+        end
+        -- every height it can be at while it's spinning
+        for shift = 0, 2 do
+          local tile = Theme.tile(m, key, Theme.C.reelA, side)
+          local buf, c = Pix.buffer(tw * 2, (th + 1) * 3), Pix.canvas(tw, th + 1)
+          buf:rect(0, 0, buf.w, buf.h, Theme.C.reelA)
+          for y = 0, tile.h - 1 do
+            for x = 0, tile.w - 1 do buf:set(x, y + shift, tile:get(x, y)) end
+          end
+          buf:stamp(c, 1, 1, Pix.rgb(Theme.palette(m)))
+          for y = 1, c.h do
+            T.eq(c.bg[y][side == "left" and 1 or tw], Theme.C.reelA, ("%s %s %s"):format(id, key, side))
+          end
+        end
+      end
+    end
+    -- and in whole frames
+    math.randomseed(9)
+    local step = S.play(m, numbers({}, true)).steps[1]
+    local plan = Theme.plan(m, step)
+    for t = 0, plan.length + 0.1, 0.1 do
+      local c = Pix.canvas(15, 12)
+      Theme.reels(m, step, plan, t):stamp(c, 1, 1, Pix.rgb(Theme.palette(m)))
+      for y = 1, 12 do T.truthy(back[c.bg[y][1]] and back[c.bg[y][15]], id .. " at " .. t) end
+    end
+    sleep(0)
+  end
+end)
+
 T.test("drawing shows the saved result, and never changes it", function()
   math.randomseed(5)
   for _, id in ipairs(S.installed()) do
@@ -334,7 +380,8 @@ T.test("drawing shows the saved result, and never changes it", function()
       local tw, th = Theme.tileSize(m)
       for cell = 1, m.reels * m.rows do
         local reel, row = math.floor((cell - 1) / m.rows), (cell - 1) % m.rows
-        local tile = Theme.tile(m, S.at(m, step.final or step.grid, cell), reel % 2 == 0 and Theme.C.reelA or Theme.C.reelB)
+        local tile = Theme.tile(m, S.at(m, step.final or step.grid, cell), reel % 2 == 0 and Theme.C.reelA or Theme.C.reelB,
+          Theme.side(m, reel + 1))
         for y = 0, th * 3 - 1 do
           for x = 0, tw * 2 - 1 do
             if last:get(reel * tw * 2 + x, row * th * 3 + y) ~= tile:get(x, y) then error("wrong symbol in cell " .. cell) end
@@ -357,15 +404,17 @@ T.test("symbols fit, and no character needs more than two colors", function()
         T.eq(row:find("[^%x%.]"), nil, id .. " " .. key)
       end
       if def.art then T.truthy(#def.art[1] <= tw * 2 and #def.art <= th * 3, id .. " " .. key) end
-      local tile = Theme.tile(m, key, Theme.C.reelA)
-      for cy = 0, th - 1 do
-        for cx = 0, tw - 1 do
-          local seen, n = {}, 0
-          for i = 0, 5 do
-            local c = tile:get(cx * 2 + i % 2, cy * 3 + math.floor(i / 2))
-            if not seen[c] then seen[c], n = true, n + 1 end
+      for _, side in ipairs({ false, "left", "right" }) do
+        local tile = Theme.tile(m, key, Theme.C.reelA, side or nil)
+        for cy = 0, th - 1 do
+          for cx = 0, tw - 1 do
+            local seen, n = {}, 0
+            for i = 0, 5 do
+              local c = tile:get(cx * 2 + i % 2, cy * 3 + math.floor(i / 2))
+              if not seen[c] then seen[c], n = true, n + 1 end
+            end
+            T.truthy(n <= 2, ("%s: %s has %d colors at %d,%d"):format(id, key, n, cx, cy))
           end
-          T.truthy(n <= 2, ("%s: %s has %d colors at %d,%d"):format(id, key, n, cx, cy))
         end
       end
     end
