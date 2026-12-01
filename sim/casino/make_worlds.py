@@ -89,7 +89,7 @@ worlds = {
                                     "2": {"name": "minecraft:dirt", "count": 3},
                                     "3": {"name": "minecraft:gold_ingot", "count": 10}}),
         chest("minecraft:chest_1", {}),
-        chest("minecraft:chest_2", {"1": {"name": "minecraft:iron_ingot", "count": 64}})]),
+        chest("minecraft:chest_2", {"1": {"name": "minecraft:diamond", "count": 64}})]),
     "roulette": world("roulette", 3, 33, [
         {"name": "drive_1", "type": "drive"}, {"name": "drive_2", "type": "drive"},
         {"name": "speaker_0", "type": "speaker"}]),

@@ -287,6 +287,14 @@ T.test("choosing items: largest first, other combinations, and closest below", f
     { item = "a:a", value = 25, payout = true }, { item = "a:b", value = 10, payout = true } } })
   local total, pick = odd:plan(30, { ["a:a"] = 5, ["a:b"] = 5 })
   T.eq({ total, pick }, { 30, { ["a:b"] = 3 } })
+  -- amounts go up in fives, but less than 10 can't be paid
+  T.eq({ odd.unit, odd.minimum, odd:whole(34), odd:whole(4) }, { 5, 10, 30, 0 })
+  T.eq({ c.unit, c.minimum, c:whole(93) }, { 1, 1, 93 })
+  local dia = Cashier.new({ path = "/a/dia", client = {}, currency = {
+    { item = "a:a", value = 100, payout = true }, { item = "a:b", value = 7, payout = false } } })
+  T.eq({ dia.unit, dia.minimum, dia:whole(550) }, { 100, 100, 500 }, "deposit-only items don't count")
+  local none = Cashier.new({ path = "/a/none", client = {}, currency = { { item = "a:a", value = 9, payout = false } } })
+  T.eq({ none.unit, none.minimum, none:whole(12) }, { 1, 0, 12 })
   local t0 = os.clock()
   odd:plan(999999, { ["a:a"] = 100000, ["a:b"] = 100000 })
   T.truthy(os.clock() - t0 < 2)

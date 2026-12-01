@@ -18,6 +18,16 @@ function Cashier.new(o)
     if a.value ~= b.value then return a.value > b.value end
     return a.item < b.item
   end)
+  local cheapest = self.payout[#self.payout]
+  self.minimum = cheapest and cheapest.value or 0 -- cash-outs can't pay less
+  -- every possible payout is a multiple of this (the greatest common divisor)
+  self.unit = 0
+  for _, c in ipairs(self.payout) do
+    local a, b = self.unit, c.value
+    while b > 0 do a, b = b, a % b end
+    self.unit = a
+  end
+  if self.unit == 0 then self.unit = 1 end -- nothing can be paid out
   self.st = Store.load(o.path) or { n = 0 }
   return self
 end
@@ -107,6 +117,9 @@ function Cashier:emptyStaging(dest, fullMsg)
 end
 
 ---------------------------------------------------------------- choosing items
+
+-- the most of `amount` that's a multiple of the cash-out unit
+function Cashier:whole(amount) return amount - amount % self.unit end
 
 -- Items worth as close to `amount` as possible without going over, largest
 -- first. Returns the total and { item = count }.

@@ -7,14 +7,16 @@ return {
   --   item   exact item ID
   --   value  credits each one is worth (whole number)
   --   payout true: cash-outs can pay with it; false: deposits only
-  -- WARNING: players can deposit one item and cash out another at these rates.
+  -- Cash-outs can't pay less than the cheapest payout item is worth, and go up
+  -- by the biggest number that divides every payout item's value evenly.
+  -- WARNING: with more than one item, players can deposit one and cash out
+  -- another at these rates.
   -- Set values with your farms in mind, or use payout = false.
   -- Changing a value also changes what everyone's existing credits can buy.
   currency = {
-    { item = "minecraft:iron_ingot",      value = 1,   payout = true },
-    { item = "minecraft:gold_ingot",      value = 5,   payout = true },
-    { item = "minecraft:diamond",         value = 25,  payout = true },
-    { item = "minecraft:netherite_ingot", value = 250, payout = true },
+    { item = "minecraft:diamond", value = 100, payout = true },
+    -- To take more items, add a line for each one, for example:
+    -- { item = "minecraft:gold_ingot", value = 20, payout = true },
   },
 
   -- Game tables. (Bet limits, volume, mute and reduced motion are set at the bank.)

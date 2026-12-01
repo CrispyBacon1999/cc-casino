@@ -25,6 +25,13 @@ local function commas(n)
   return s
 end
 
+-- 10000 -> "10k", so big steps fit on their buttons
+local function short(n)
+  if n >= 1e6 and n % 1e6 == 0 then return ("%dM"):format(n / 1e6) end
+  if n >= 1e4 and n % 1e3 == 0 then return ("%dk"):format(n / 1e3) end
+  return ("%d"):format(n)
+end
+
 function Atm.run(node)
   local cfg = Conf.load()
   local dev = node.atm
@@ -150,20 +157,25 @@ function Atm.run(node)
       else
         say(9, "Cash out: " .. commas(entry), TEXT)
         local note, col = " ", DIM
+        local poor = account.bal < cashier.minimum
+        local low = (poor or entry > 0 and entry < cashier.minimum) and "The minimum cash-out is " .. commas(cashier.minimum)
         if not stock then note, col = "Can't reach the vault", RED
+        elseif low then note, col = low, RED
+        elseif entry == 0 and cashier.unit > 1 then note = "Cash out in multiples of " .. commas(cashier.unit)
         elseif entry > 0 and quote == 0 then note, col = "Not enough items in stock", RED
         elseif quote < entry then note, col = "Closest we can pay: " .. commas(quote), BRIGHT end
         say(10, note, col)
         local steps = { 1, 10, 100, 1000 }
         local bw = math.floor((full - 3) / 4)
-        for i, n in ipairs(steps) do
-          button("add" .. n, 3 + (i - 1) * (bw + 1), 12, bw, 3, "+" .. n, BLUE, entry + n > account.bal and "That's more than your balance" or nil)
+        for i, step in ipairs(steps) do
+          local n = step * cashier.unit
+          button("add" .. n, 3 + (i - 1) * (bw + 1), 12, bw, 3, "+" .. short(n), BLUE, entry + n > account.bal and "That's more than your balance" or nil)
         end
-        button("max", 3, 16, half, 3, "MAX", BLUE)
+        button("max", 3, 16, half, 3, "MAX", BLUE, poor and low or nil)
         button("clear", 5 + half, 16, half, 3, "CLEAR", PANEL)
         button("back", 3, 20, half, 3, "BACK", PANEL)
         button("pay", 5 + half, 20, half, 3, quote > 0 and "PAY " .. commas(quote) or "PAY", GOLD,
-          quote == 0 and (entry == 0 and "Choose an amount first" or "Not enough items in stock") or nil)
+          quote == 0 and (low or entry == 0 and "Choose an amount first" or "Not enough items in stock") or nil)
       end
     end
     if client.fault then
@@ -180,7 +192,7 @@ function Atm.run(node)
   local function updateQuote()
     quote, quotePick = 0, {}
     if stock and account and account.bal and page == "amount" then
-      entry = math.min(entry, account.bal)
+      entry = cashier:whole(math.min(entry, account.bal))
       if entry > 0 then quote, quotePick = cashier:plan(entry, stock) end
     end
   end
@@ -289,7 +301,7 @@ function Atm.run(node)
     elseif id == "cashout" then page, entry = "amount", 0
     elseif id == "back" then page = "home"
     elseif id == "clear" then entry = 0
-    elseif id == "max" then entry = account.bal
+    elseif id == "max" then entry = cashier:whole(account.bal)
     elseif id:find("^add") then entry = entry + tonumber(id:sub(4))
     elseif id == "activate" then
       local c = card
