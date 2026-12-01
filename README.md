@@ -20,11 +20,11 @@ A casino for CC:Tweaked: one bank computer, ATMs, and shared game tables on adva
 
 **If something stops:** everything carries on after a restart. If a screen says an admin is needed, the books didn't add up or a file is damaged, so the program stopped instead of guessing. Don't delete files in `/casino_data`.
 
-**Repo status:** the latest finished version is **0.8.0** (its exact source is this repo's first commit). The code here, including every published build so far, is **0.9.0, which is still in development, so don't install it on a live casino yet**. **[casino/DEPLOYMENT_PLAN.md](casino/DEPLOYMENT_PLAN.md)** explains what's next.
+**Repo status:** this is **1.0.0**, the first full release. **Only install a 1.0.0 build on a live casino once it's promoted to stable.** To upgrade, follow **[casino/UPGRADE_1.0.0.md](casino/UPGRADE_1.0.0.md)**. The exact 0.8.0 source is this repo's first commit. **[casino/DEPLOYMENT_PLAN.md](casino/DEPLOYMENT_PLAN.md)** explains how releases were designed.
 
 **Builds:** every push to `main` that passes all the tests becomes a numbered [release](../../releases), and **nightly** points to it. To point **beta** or **stable** to a build, run the **Promote** workflow with its number. It never rebuilds anything, and refuses a build whose bundle has changed since it was published. The [`channels`](../../tree/channels) branch lists the build each channel uses. **Only use nightly in a test world with its own bank and keys.** Don't delete and recreate the Build workflow: its run number is the build number, so it would start again from 1.
 
-**Web installer:** each release has its own `get.lua`. For build 142 and a blackjack table, run `wget run https://github.com/CrispyBacon1999/cc-casino/releases/download/build-142/get.lua blackjack`. It only installs that exact build, and checks its SHA-256 first. The command for the current stable build will go here once there is one.
+**Web installer:** each release has its own `get.lua`. For build 142 and a blackjack table, run `wget run https://github.com/CrispyBacon1999/cc-casino/releases/download/build-142/get.lua blackjack`. It only installs that exact build, and checks its SHA-256 first. For the current stable build, use the `build` number under `stable` in [channels.json](https://raw.githubusercontent.com/CrispyBacon1999/cc-casino/channels/channels.json).
 
 **Building by hand:** `python3 sim/casino/make_bundle.py` makes `dist/casino-setup.lua`, for making install floppies. It's always build 0. `dist/` isn't kept in the repo.
 

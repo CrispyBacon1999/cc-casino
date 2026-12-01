@@ -378,4 +378,4 @@ To install on a new computer, connect only your own disk drive, put in the insta
 
 ## Never needed in game
 
-`tests/`, `sim/`, `scripts/`, `.github/`, `package.json`, `package-lock.json`, `casino/FILES.md`, `casino/CHANGELOG.md` and `casino/slots/README.md` are only for development and reference.
+`tests/`, `sim/`, `scripts/`, `.github/`, `package.json`, `package-lock.json`, `casino/FILES.md`, `casino/CHANGELOG.md`, `casino/UPGRADE_1.0.0.md` and `casino/slots/README.md` are only for development and reference.

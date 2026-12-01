@@ -2,45 +2,62 @@
 
 Each entry lists the files that changed, the computers that need them, and the install disks to remake. If a computer has missed several updates, its newest install disk includes all of them.
 
-## 0.9.0: Remote updates and slot machines (in development)
+## 1.0.0: Slot machines, and the first full release
 
-**Don't install this yet.** Keep using 0.8.0 until 0.9.0 is finished, so there's only one round of visits (see `DEPLOYMENT_PLAN.md`). **Nothing in game needs updating now:** no computers, disk-making computer, install disks, reboots, setup or `config.lua` changes. This lists what's changed so far. The update order and steps will be added when 0.9.0 is ready.
+This is what changed since 0.9.0 (build 8). Use the build promoted to **stable**, and check that the Bank shows it as 1.0.0. Steps for both upgrades are in [UPGRADE_1.0.0.md](UPGRADE_1.0.0.md).
 
-| File (path on the computer) | Change | Computers to update when 0.9.0 is ready | Install disks to remake then |
+| File (path on the computer) | Change | Computers to update | Install disks to remake |
 |---|---|---|---|
-| `/startup.lua` (a copy of `/casino/startup.lua`) | changed (finishes or undoes updates; remote updates never change it) | Bank, every ATM and table. **The installer must replace it** | all six |
-| `/casino/startup.lua`, `/casino/main.lua` | changed (recovery, build checks and crash counting) | Bank, every ATM and table | all six |
-| `/casino/build.lua` | **added** (build number) | same | all six |
-| `/casino/lib/bundle.lua`, `/casino/lib/installer.lua`, `/casino/lib/updater.lua` | **added** (checking, installing and downloading builds) | same | all six |
-| `/casino/lib/sha256.lua` | **added** (from `/reactor/sha256.lua`; can now hash in pieces) | same | all six |
-| `/casino/lib/net.lua`, `/casino/lib/rng.lua`, `/casino/version.lua` | changed | same | all six |
-| `/casino/config.default.lua` | changed (ATMs only take diamonds, worth 100 credits each) | every ATM. Bank and tables don't use these values, but get the file so their builds match | all six |
-| `/casino/bank/rollout.lua`, `/casino/bank/updates.lua` | **added** (run updates, and the Updates page) | Bank | Bank |
-| `/casino/bank/server.lua`, `/casino/bank/console.lua` | changed (update messages, and **U** opens the Updates page) | Bank | Bank |
-| `/casino/atm/cashier.lua` | changed (works out the minimum cash-out, and which multiples it can pay) | every ATM | ATM |
-| `/casino/atm/ui.lua` | changed (pauses before an update, with an "Updating" screen, and cash-out amounts are multiples it can pay) | every ATM | ATM |
-| `/casino/table/runtime.lua` | changed (pauses before an update, and lets each slot machine have its own colors and sounds) | every table | Roulette, Craps, Blackjack, Slots |
+| `/casino/version.lua`, `/casino/build.lua` | changed (new version and build numbers) | Bank, every ATM and table | all six |
+| `/casino/table/runtime.lua` | changed (lets each slot machine have its own colors and sounds) | every table | Roulette, Craps, Blackjack, Slots |
 | `/casino/table/setup.lua` | changed (adds slot machines; other games' setup is the same) | every table | Roulette, Craps, Blackjack, Slots |
 | `/casino/games/slots.lua`, `/casino/play/slots.lua`, `/casino/views/slots.lua`, `/casino/themes/slots.lua`, `/casino/sounds/slots.lua` | **added** (slot machines) | new Slots computers, and any table computer you add slots to | Slots (**new**) |
 | `/casino/slots/features.lua` | **added** (bonuses the machines share) | same | Slots |
 | `/casino/slots/machines/cherry.lua`, `plains.lua`, `sevens.lua` and `thunder.lua` | **added** (Cherry Row, Open Plains, Neon Sevens and Thunder Peak) | same | Slots |
+| `/casino/manifest.lua` | changed (adds the Slots package) | disk-making computer | none |
+
+No files were removed. Remote updates and the installers give every computer the same build, even if only its version and build numbers changed.
+
+- **From 0.9.0 (build 8, 10 or 12):** update from the Bank. You don't need to visit computers that can be updated remotely. If the Bank says one **needs a visit**, use the installer there. **Order:** the Bank, then one table you check, then the rest. They all restart by themselves. If build 10 or 12 is installed, its slots update the same way.
+- **From 0.8.0 or older:** visit every computer, starting with the Bank, and reboot each one. Use the 0.9.0 notes too: its new `/startup.lua` and payment settings apply to you. First bring any computer older than 0.8.0 up to 0.8.0.
+- **Can be undone:** from 0.9.0, a remote update can be undone if it crashes 3 times before its health check. After that it can't, and floppy and web installs never can. Saved data versions are still 1 for every package, so they don't block it. **You can't go back to 0.8.0 with the installer.**
+- **Needs a newer bank:** no (`minBank` is 0). The Bank still updates first.
+- **Setup and by hand:** from 0.9.0, existing computers don't need setup run again or any `config.lua` or `/startup.lua` changes. Only run setup to add slots. From 0.8.0, follow the upgrade guide: the installer must replace `/startup.lua`, and you need to check every ATM's `currency` list **before** updating it.
+- **Disk-making computer:** drag in `casino-setup.lua` from the **1.0.0 build's release** and run it. This also updates `manifest.lua`. Then remake all six disks: Bank, ATM, Roulette, Craps, Blackjack and Slots. Don't use one you built yourself: it's build 0, so computers on a numbered build will refuse its disks. If you won't use floppies, skip this.
+
+**Slot machines:**
+
+- **New package:** `slots`, with four machines. Each one needs an advanced monitor 1 wide and 2 tall, and a drive players can reach. A speaker is optional. One computer can run several, and can also run other games if their packages are the same version.
+- **To add them:** update every computer to 1.0.0 first. Then install the Slots package **from the same build**. If you're adding it to a table computer, let its bets and payments finish and press Q first. Next, enroll the computer at the Bank as a **Table** (skip this if it already is one), then run `casino/setup`, add each machine as a table, and reboot. To change which machine one is, run setup again once it has nothing left to finish.
+- **Bets:** set the limits at the Bank under **Tables**. They must allow at least one bet: the smallest are 1 for Cherry Row, 5 for Neon Sevens, and 10 for Thunder Peak and Open Plains. No `config.lua` changes are needed. Slots use its `sounds` and `confirmTime` settings, but not `chips` or `bettingTime`.
+- **Fixed since build 10: symbols smeared into the monitor's border**, mostly on the left. Build 12 has this fix too. Odds, pays and saved data haven't changed.
+- **House funds:** the Bank sets aside the biggest possible win before every spin. A 100 credit bet on a 500x machine needs 49,900 free. If there isn't enough, the bet is refused and nothing is taken.
+- **The Bank needs no changes for slots.** They use the same bets and payouts as the other tables. Their saved data is new, so its version is 1.
+- **The setup file now leaves out indentation and comments**, because it had become too big to drag in. The disks it makes are the same as before.
+
+## 0.9.0: Remote updates
+
+This is build 8, which doesn't have slots. Builds 10 and 12 are also called 0.9.0, but they were previews of 1.0.0 with slots. **If you're still on 0.8.0, go straight to 1.0.0** with [UPGRADE_1.0.0.md](UPGRADE_1.0.0.md). You need these notes as well as the 1.0.0 ones.
+
+| File (path on the computer) | Change | Computers to update | Install disks |
+|---|---|---|---|
+| `/startup.lua` (a copy of `/casino/startup.lua`) | changed (finishes or undoes updates; remote updates never change it) | Bank, every ATM and table. **The installer must replace it** | all five |
+| `/casino/startup.lua`, `/casino/main.lua` | changed (recovery, build checks and crash counting) | Bank, every ATM and table | all five |
+| `/casino/build.lua` | **added** (build number) | same | all five |
+| `/casino/lib/bundle.lua`, `/casino/lib/installer.lua`, `/casino/lib/updater.lua` | **added** (checking, installing and downloading builds) | same | all five |
+| `/casino/lib/sha256.lua` | **added** (from `/reactor/sha256.lua`; can now hash in pieces) | same | all five |
+| `/casino/lib/net.lua`, `/casino/lib/rng.lua`, `/casino/version.lua` | changed | same | all five |
+| `/casino/config.default.lua` | changed (ATMs only take diamonds, worth 100 credits each) | every ATM. Bank and tables don't use these values, but get the file so their builds match | all five |
+| `/casino/bank/rollout.lua`, `/casino/bank/updates.lua` | **added** (run updates, and the Updates page) | Bank | Bank |
+| `/casino/bank/server.lua`, `/casino/bank/console.lua` | changed (update messages, and **U** opens the Updates page) | Bank | Bank |
+| `/casino/atm/cashier.lua` | changed (works out the minimum cash-out, and which multiples it can pay) | every ATM | ATM |
+| `/casino/atm/ui.lua` | changed (pauses before an update, with an "Updating" screen, and cash-out amounts are multiples it can pay) | every ATM | ATM |
+| `/casino/table/runtime.lua` | changed (pauses before an update) | every table | Roulette, Craps, Blackjack |
 | `/casino/play/roulette.lua` | changed (pauses before an update, with "Updating" messages) | Roulette tables | Roulette |
 | `/casino/play/craps.lua` | changed (same) | Craps tables | Craps |
 | `/casino/play/blackjack.lua` | changed (same) | Blackjack tables | Blackjack |
 | `/reactor/sha256.lua` | **no longer used** | none. The installer leaves it there, and it's harmless | none |
 | `/casino/manifest.lua`, `/casino/mkdisk.lua`, `/casino/install.lua` | changed | disk-making computer | none |
-
-**Slot machines** (tested in the emulator, but not in game yet)**:**
-
-- **New package:** `slots`, with four machines. Each one needs an advanced monitor 1 wide and 2 tall, and a drive players can reach. A speaker is optional. One computer can run several, and can also run other games if their packages are the same version.
-- **To add them:** install the Slots package, enroll the computer at the Bank as a **Table** (skip this if it already is one), then run `casino/setup` and add each machine as a table. To change which machine one is, run setup again once it has nothing left to finish.
-- **Bets:** set the limits at the Bank under **Tables**. They must allow at least one bet: the smallest are 1 for Cherry Row, 5 for Neon Sevens, and 10 for Thunder Peak and Open Plains. No `config.lua` changes are needed. Slots use its `sounds` and `confirmTime` settings, but not `chips` or `bettingTime`.
-- **Fixed: symbols smeared into the monitor's border**, mostly on the left. Symbols on the first and last reels are now slightly narrower, so they never touch the edge, and the PAYS pages keep them off the edge too. Odds, pays and saved data haven't changed. This changed `/casino/themes/slots.lua`, `/casino/views/slots.lua` and all four files in `/casino/slots/machines/`. If a test world already has slots, update every computer that runs them, and remake its Slots install disk. Press Q on each one before updating it, then reboot it. The order doesn't matter, and you don't need to run setup again or change `config.lua`. On the disk-making computer, replace the setup file.
-- **House funds:** the Bank sets aside the biggest possible win before every spin. A 100 credit bet on a 500x machine needs 49,900 free. If there isn't enough, the bet is refused and nothing is taken.
-- **The Bank needs no changes for slots.** They use the same bets and payouts as the other tables. Their saved data is new, so its version is 1.
-- **The setup file now leaves out indentation and comments**, because it had become too big to drag in. The disks it makes are the same as before.
-
-**Remote updates** (built, but not tested in game yet)**:** test them in a test world before installing this on the live casino.
 
 - **Updating from the Bank:** press **U** to see each computer's build and any update, then **U** again to review it. Nothing starts until you press **Y**. The Bank updates first, then one table, which you check before pressing **C** to update the rest. Any failure stops the update. You can pause or cancel it at any time, but a computer already replacing its files will finish.
 - **Can be undone:** the Bank compares each computer's saved data with the new build. It says **unknown** if it can't tell, such as when a computer is offline and hasn't checked in.
@@ -60,7 +77,7 @@ Each entry lists the files that changed, the computers that need them, and the i
   - **To keep your current items and values:** before updating any ATM, or adding a new one, make sure your current `currency` list is in every ATM's `config.lua`. On a new ATM, do this before players can use it.
   - **To switch to diamonds only:** let every ATM's transaction finish, then press Q on **all** of them. Update them all, and set `currency` in each `config.lua` to `currency = { { item = "minecraft:diamond", value = 100, payout = true } },` before any ATM is used again. Then reboot them. Until they all match, keep every ATM stopped, because a remote update restarts each one by itself. If you update remotely, switch `currency` before or after the rollout, not during it. Existing balances don't change, so if diamonds were worth 25, those credits buy a quarter as many diamonds. ATMs can't pay out other items left in the vault, so make sure it has enough diamonds.
 - **The casino now has its own repo**, `cc-casino`.
-- **Don't delete `/reactor/sha256.lua`** from a computer until everything on it is 0.9.0. Version 0.8.0 needs it, and so do the reactor programs.
+- **Don't delete `/reactor/sha256.lua`** from a computer until everything on it is 0.9.0 or newer. Version 0.8.0 needs it, and so do the reactor programs.
 
 ## 0.8.0: Free cards at the ATM
 

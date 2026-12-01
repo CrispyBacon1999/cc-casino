@@ -1,6 +1,6 @@
 # Casino deployment plan
 
-Status: **phases 1 to 4 are built and tested in the emulator.** Nothing has been tested in game. Nothing has been promoted to beta or stable, so the bank has nothing to install unless it's switched to nightly. Phase 5 is next. The rest of this file is the original plan. These parts changed:
+Status: **phases 1 to 4 are done, and 1.0.0 is the first full release.** Build 8 (0.9.0) was promoted to beta and stable first, and 1.0.0 adds slot machines. Phase 5 uses [UPGRADE_1.0.0.md](UPGRADE_1.0.0.md). The rest of this file is the original plan, so its 0.9.0 steps are out of date. These parts changed:
 
 - **File replacement:** all of it is in `/startup.lua`. The floppy, web and remote installers load the same code, so there's only one version to test.
 - **Web installer:** it updates every casino package on the computer, instead of refusing a mix or being run once for each package.
@@ -18,11 +18,11 @@ Status: **phases 1 to 4 are built and tested in the emulator.** Nothing has been
 - **Speed (five roulette seats):** it prepared a whole build 36 times during play. No frames were skipped, the slowest frame stayed at 22 ms, and the slowest touch took 15 ms instead of 5. Craps and blackjack weren't timed during an update.
 - **Storage:** worked out from file sizes, because emulated computers have 25 MB instead of 1 MB. All three games on one computer is the tightest: its files, the new build, a backup and spare space need about 826 KB.
 
+**Testing before 1.0.0:** the owner tested 0.9.0 and was happy with it. There's no list here of which checks that covered, so compare it with "Tests needed before going live" below.
+
 **Still to do:**
-1. Do the phase 0 download check on the server. It must allow `release-assets.githubusercontent.com` too.
-2. Protect `main`, the `channels` branch and the `build-*` tags on GitHub, and check that the release workflows still work. Nothing has been set up yet.
-3. Test going from 0.8.0 to 0.9.0 in a test world on the server, then two remote updates and a failed one. Include the parts of section 6's list that the emulator tests don't cover. Examples are updates during real play and ATM transactions, and real GitHub failures.
-4. Run the Promote workflow for the first time, then go live (phase 5).
+1. Protect `main`, the `channels` branch and the `build-*` tags on GitHub, if that isn't set up yet. Then check that the release workflows still work.
+2. Promote the tested 1.0.0 build to beta, then to stable, and finish phase 5.
 
 ## The short version
 
@@ -312,8 +312,8 @@ Signing builds with a key kept off GitHub would protect better against a stolen 
 | **0. Check HTTP** | HTTP is on in the server. The release download check below still needs to be done before phase 3 | A computer there can download a real release file | Tiny |
 | **1. Split the repo (done)** | Section 1, with no new features | Done: all 210 tests pass with only `cc-casino`'s files loaded, and a Roulette floppy install reaches setup in the emulator | Small |
 | **2. Publish builds (done)** | Build numbers, the bundle, emulator tests in GitHub Actions, `check_tests.py`, channels and Promote | Clean runs pass reliably, and the three kinds of test failure above all block publishing. A push that passes updates nightly. Promoting it uses the exact same files | Medium |
-| **3. Safer installs (done, not tested in game)** | Shared install code, the recovery program in `/startup.lua`, data versions and the web installer | Interrupting every write, delete and move always leads to a working old or new version, or a clear stop that needs an admin. Never a mix | Large |
-| **4. Remote updates (built; in-game tests left)** | The updater, `drain()` and `safeToRestart()` for each program, the Updates page and rollouts | The tests below pass, including several remote updates in a row in a test world | Large |
+| **3. Safer installs (done)** | Shared install code, the recovery program in `/startup.lua`, data versions and the web installer | Interrupting every write, delete and move always leads to a working old or new version, or a clear stop that needs an admin. Never a mix | Large |
+| **4. Remote updates (done)** | The updater, `drain()` and `safeToRestart()` for each program, the Updates page and rollouts | The tests below pass, including several remote updates in a row in a test world | Large |
 | **5. Go live** | The last round of visits, then the first remote update | Every computer shows the right build, and one small remote update has worked on all of them | Small, but takes time in game |
 | **6. Later, if useful** | Automatic updates for test computers, and managing ATM item values from the bank | | Optional |
 
