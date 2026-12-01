@@ -19,14 +19,16 @@ Table.__index = Table
 
 function Runtime.newTable(def, ctx)
   local game = require("casino.play." .. def.game)
+  -- slot machines have their own colors and sounds, so theirs are functions
+  local function own(v) return type(v) == "function" and v(def) or v end
   local self = setmetatable({ def = def, name = def.name, title = def.name, cfg = ctx.cfg, client = ctx.client, rng = ctx.rng,
     anim = Anim.new(), seats = {} }, Table)
-  self.sound = Sound.new({ name = def.speaker, groups = ctx.cfg.sounds, sounds = game.sounds })
+  self.sound = Sound.new({ name = def.speaker, groups = ctx.cfg.sounds, sounds = own(game.sounds) })
   -- a game with bets that stay up brings its own money code (casino/table/book.lua)
   self.money = (game.money or Money).open({ path = ("/casino_data/table_%d.dat"):format(def.id), client = ctx.client,
     tbl = def.name, id = def.id, confirm_s = ctx.cfg.confirmTime })
   for i, s in ipairs(def.seats) do
-    self.seats[i] = { i = i, drive = s.drive, monitor = s.monitor, screen = W.screen(s.monitor, game.seatScreen),
+    self.seats[i] = { i = i, drive = s.drive, monitor = s.monitor, screen = W.screen(s.monitor, own(game.seatScreen)),
       gen = 0, dirty = true }
   end
   if def.display then self.display = W.screen(def.display, game.displayScreen) end

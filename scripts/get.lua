@@ -67,7 +67,7 @@ end
 Boot.finish() -- an interrupted update can change what's installed
 local record = Boot.record()
 for name in pairs(record and record.packages or {}) do pick(name) end
-if #names == 0 then return stop("Say what to install: bank, atm, roulette, craps or blackjack.") end
+if #names == 0 then return stop("Say what to install: bank, atm, roulette, craps, blackjack or slots.") end
 table.sort(names)
 print("Installing: " .. table.concat(names, ", "))
 

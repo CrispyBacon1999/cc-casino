@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Make dist/casino-setup.lua: one file to drag onto the disk-making computer.
 
-It holds every casino program file. Running it in game unpacks them, then helps
+It holds every casino program file, without indentation or comment lines (as
+on the install disks), so it fits in one transfer. Running it in game unpacks them, then helps
 make the install disks. Run this again after any casino change, from the repo
 root:  python3 sim/casino/make_bundle.py
 """
 import glob, os, re, sys
+
+sys.path.insert(0, "scripts")
+from release import slim
 
 LIMIT = 512 * 1024  # the most CC:Tweaked accepts in one transfer
 
@@ -76,7 +80,7 @@ local function isMade(mount, pkg)
   return type(info) == "table" and info.package == pkg and info.version == Manifest.version
 end
 
-for _, pkg in ipairs({ "bank", "atm", "roulette", "craps", "blackjack" }) do
+for _, pkg in ipairs({ "bank", "atm", "roulette", "craps", "blackjack", "slots" }) do
   local title = Manifest.packages[pkg].title
   local made = false
   while not made do
@@ -100,6 +104,8 @@ for f in files:
     body = open(f, "rb").read()
     if f == "casino/build.lua":
         body = body.replace(b"return 0", b"return %d" % BUILD)
+    body = slim(f, body)
+    assert slim(f, body) == body, f  # mkdisk does this again, so disks come out the same
     out += b'files["' + f.encode() + b'"] = ' + quote(body) + b"\n"
 out += TAIL.encode()
 assert len(out) < LIMIT, "too big to drag in: %d bytes" % len(out)

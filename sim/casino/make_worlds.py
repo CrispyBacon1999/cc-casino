@@ -100,6 +100,9 @@ worlds["craps"] = world("craps", 4, 44, [
 worlds["blackjack"] = world("blackjack", 6, 66, [
     {"name": "drive_1", "type": "drive"}, {"name": "drive_2", "type": "drive"},
     {"name": "speaker_0", "type": "speaker"}])
+worlds["slots"] = world("slots", 7, 77, [
+    {"name": "drive_1", "type": "drive"}, {"name": "drive_2", "type": "drive"},
+    {"name": "speaker_0", "type": "speaker"}, {"name": "speaker_1", "type": "speaker"}])
 # All three games on one computer, one seat each. Disk 89 is an older roulette
 # release; 90 to 92 are the new roulette, craps and blackjack disks.
 worlds["all"] = world("roulette", 5, 55, [
