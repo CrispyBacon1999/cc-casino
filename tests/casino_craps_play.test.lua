@@ -11,9 +11,12 @@ local T = ccunit
 
 -- a small scheduler: run the table's tasks beside the test body
 local call, hasType = peripheral.call, peripheral.hasType
-local cards, sounds, speakerBroken, monitorGone
+local cards, sounds, speakerBroken, monitorGone, driveGone
 peripheral.hasType = function(n, t)
-  if tostring(n):find("^drv") then return t == "drive" end
+  if tostring(n):find("^drv") then
+    if n == driveGone then return nil end
+    return t == "drive"
+  end
   return hasType(n, t)
 end
 peripheral.call = function(n, m, ...)
@@ -104,7 +107,7 @@ local function newTable(keep, o)
   o = o or {}
   if not keep then
     fs.delete("/casino_data"); fs.makeDir("/casino_data")
-    cards, sounds, speakerBroken, monitorGone = {}, {}, false, nil
+    cards, sounds, speakerBroken, monitorGone, driveGone = {}, {}, false, nil, nil
     newBank()
   end
   local tbl = Runtime.newTable({ id = o.id or 1, name = "T" .. (o.id or 1), game = "craps", speaker = "spk" .. (o.id or 1),
@@ -290,6 +293,89 @@ T.test("bets stay up after a player leaves, keep their seat, and pay their card"
     shows(1, "PASS LINE")
   end)
 end, { timeout = 120 })
+
+T.test("ejecting returns every bet that isn't locked, and locked ones still play", function()
+  t = newTable(); plan(2, 4, 4, 4, 2, 4)
+  play(function()
+    phase("betting"); insert(1, 1)
+    press(1, "chip5"); bet(1, "pass"); bet(1, "place5"); bet(1, "hard4"); press(1, "ready"); nextRound() -- point 6
+    bet(1, "passodds"); bet(1, "come"); press(1, "ready"); nextRound() -- 8: come moves to 8
+    bet(1, "comeodds8") -- not confirmed, so it was never charged
+    T.eq(up("d1"), { pass = 5, passodds = 5, come8 = 5, place5 = 5, hard4 = 5 }); T.eq(B.bal.d1, 975)
+    press(1, "eject")
+    untilTrue("returned", function() return not up("d1").place5 end, 2)
+    T.eq(up("d1"), { pass = 5, come8 = 5 })
+    agree(); T.eq(B.bal.d1, 990)
+    shows(1, "Seat in use")
+    nextRound() -- 6: made, so the pass bet pays its card
+    agree(); T.eq(up("d1"), { come8 = 5 }); T.eq(B.bal.d1, 1000)
+    insert(1, 1); shows(1, "In play 5")
+  end)
+end, { timeout = 200 })
+
+T.test("ejecting with nothing locked returns everything and frees the seat", function()
+  t = newTable(); plan(2, 4)
+  play(function()
+    phase("betting"); insert(1, 1); insert(2, 2)
+    press(1, "chip5"); bet(1, "dont"); bet(1, "place8"); press(2, "chip5"); bet(2, "place8")
+    press(1, "ready"); press(2, "ready"); nextRound() -- point 6
+    bet(1, "dontodds") -- never confirmed
+    remove(1)
+    untilTrue("returned", function() return not t.money.st.players.d1 end, 2)
+    agree(); T.eq(B.bal.d1, 1000); T.eq(B.settles, 1)
+    T.eq(up("d2"), { place8 = 6 }) -- the other player's bets stay
+    shows(1, "Insert your card")
+    insert(1, 1); untilTrue("balance", function() return t.seats[1].acct.bal == 1000 end)
+    remove(1); remove(2); untilTrue("returned", function() return not t.money.st.players.d2 end, 2)
+    agree(); T.eq(B.bal.d2, 1000)
+    sleep(15); T.eq(t.play.phase, "betting") -- nothing is up, so it stops rolling
+  end)
+end, { timeout = 150 })
+
+T.test("ejecting mid-roll: that roll counts, then bets that aren't locked return", function()
+  t = newTable(); plan(2, 4, 3, 5)
+  play(function()
+    phase("betting"); insert(1, 1)
+    press(1, "chip5"); bet(1, "pass"); bet(1, "place8"); press(1, "ready"); nextRound() -- point 6
+    press(1, "ready"); phase("roll"); remove(1); sleep(1)
+    T.eq(up("d1"), { pass = 5, place8 = 6 })
+    phase("betting") -- 8: place 8 wins 7
+    untilTrue("returned", function() return not up("d1").place8 end, 2)
+    agree(); T.eq(up("d1"), { pass = 5 }); T.eq(B.bal.d1, 1000 - 11 + 7 + 6)
+  end)
+end, { timeout = 120 })
+
+T.test("ejecting while the bank is offline, during an update, or while the computer is off", function()
+  t = newTable(); plan(2, 4)
+  play(function()
+    phase("betting"); insert(1, 1); insert(2, 2)
+    press(1, "chip5"); bet(1, "place8"); press(2, "chip5"); bet(2, "place8")
+    press(1, "ready"); press(2, "ready"); nextRound()
+    B.up = false; remove(1); sleep(1)
+    T.eq(up("d1"), { place8 = 6 }) -- waits for the bank
+    B.up = true
+    untilTrue("returned", function() return not t.money.st.players.d1 end, 2)
+    agree(); T.eq(B.bal.d1, 1000)
+    t:drain(true)
+    sleep(0.5); T.eq(up("d2"), { place8 = 6 })
+    -- a drive that disconnects isn't a card leaving
+    driveGone = "drv2"; os.queueEvent("peripheral_detach", "drv2"); sleep(1)
+    T.eq(t.seats[2].card, nil); T.eq(up("d2"), { place8 = 6 })
+    driveGone = nil; os.queueEvent("peripheral", "drv2"); sleep(1)
+    T.eq(t.seats[2].card.id, "d2"); T.eq(up("d2"), { place8 = 6 })
+    insert(1, 1)
+  end)
+  -- restarted with the card still in: its bets stay
+  t = newTable(true)
+  play(function() phase("betting"); sleep(1); T.eq(up("d2"), { place8 = 6 }) end)
+  cards[2] = nil
+  t = newTable(true); t:drain(true)
+  play(function()
+    untilTrue("returned", function() return not t.money.st.players.d2 end, 5)
+    agree(); T.eq(B.bal.d2, 1000)
+    T.eq(t.play:idle(), true)
+  end)
+end, { timeout = 150 })
 
 T.test("a card takes its bets to a free seat, but not to a seat in use", function()
   t = newTable(); plan(2, 4)
