@@ -246,6 +246,7 @@ local HELP = {
   "OFF: can't win or lose on a come-out roll. Come odds",
   "are off then too. Payouts round down.",
   "TAKE DOWN, then touch a bet, returns it to your card.",
+  "EJECT returns them all, but locked bets stay and play.",
 }
 function V.seatHelp(screen, s)
   local c = screen.canvas

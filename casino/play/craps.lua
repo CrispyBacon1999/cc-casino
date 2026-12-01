@@ -1,7 +1,8 @@
 -- Craps rounds: betting -> confirm -> roll -> result -> betting.
 -- If the bank is too slow to approve new bets, confirm -> void -> betting.
--- Bets that stay up belong to their card. The table keeps rolling while any
--- are up, even if their players have left.
+-- Bets that stay up belong to their card. If the card leaves, the ones that
+-- can be taken down go back to it. Locked ones stay up, and the table keeps
+-- rolling until they win or lose.
 local C = require("casino.games.craps")
 local V = require("casino.views.craps")
 local Theme = require("casino.themes.craps")
@@ -116,8 +117,9 @@ function Play:taken(seat)
   return false
 end
 
--- Bets that aren't confirmed yet go with the card. Bets that are up follow
--- their card to another seat, unless someone else has bets there.
+-- Bets that aren't confirmed yet go with the card. betting() returns the ones
+-- that are up and can come down. Any still up follow their card to another
+-- seat, unless someone else has bets there.
 function Play:cardChanged(seat)
   self:resetSeat(seat)
   local p = self:player(seat)
@@ -528,6 +530,43 @@ function Play:returnOver()
   end
 end
 
+-- Cards that aren't in any seat, and which of their bets can come down.
+function Play:absent()
+  local here, out = {}, {}
+  for _, seat in ipairs(self.t.seats) do
+    if seat.card then here[seat.card.id] = true end
+  end
+  for acct, p in pairs(self.t.money.st.players) do
+    local ids = {}
+    for id in pairs(p.bets) do
+      if not here[acct] and not C.canRemove(p.bets, id, self.point) then ids[#ids + 1] = id end
+    end
+    if #ids > 0 then out[acct] = ids end
+  end
+  return out
+end
+
+-- When a card leaves, return its bets that aren't locked, the same as taking
+-- them down. Locked bets can't be returned: leaving once a point is set would
+-- be a free way out of them. Cards that leave during a roll, or while the bank
+-- is offline, get theirs back afterwards.
+function Play:returnAbsent()
+  local t = self.t
+  if self:offline() or not next(self:absent()) then return end
+  -- check the drives again first: a card may have just come back
+  for _, seat in ipairs(t.seats) do
+    -- a drive that's missing (while chunks load, say) may still hold a card
+    if not peripheral.hasType(seat.drive, "drive") then return end
+    t:readCard(seat)
+  end
+  if self:offline() then return end
+  local point = t.money.st.point
+  for acct, ids in pairs(self:absent()) do
+    t.money:takeDown(acct, ids, function(left) return C.risk(left, point) end)
+  end
+  t:dirty()
+end
+
 -- new bets that are still allowed, and why any were dropped
 function Play:checkNew(seat)
   local bets, add, dropped = copy(self:standing(seat)), {}, nil
@@ -551,6 +590,7 @@ function Play:betting()
   self:setPhase("betting")
   local shown, here, extended
   while true do
+    self:returnAbsent()
     local now = os.clock()
     local anyNew, present, allReady = false, false, true
     for _, seat in ipairs(t.seats) do

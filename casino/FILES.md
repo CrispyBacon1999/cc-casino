@@ -228,7 +228,7 @@ Files created here:
 - `/casino_data/rng.dat` (created here) **this computer's secret random seed**
 - `/casino_data/crash.txt` (created here) the latest error, if there was one
 
-Setup is the same as for roulette: enroll it at the bank as a **Table**, then follow its `setup`. **Keep its chunk loaded**: bets can stay up after their player leaves, and the dice only roll while the computer is running. To change or remove a table, first close it at the bank (**Tables**) and wait until no bets are up. The table computer's screen shows how many players still have bets up.
+Setup is the same as for roulette: enroll it at the bank as a **Table**, then follow its `setup`. **Keep its chunk loaded**: when a card leaves, bets that aren't locked go back to it, but locked ones stay up, and the dice only roll while the computer is running. To change or remove a table, first close it at the bank (**Tables**) and wait until no bets are up. The table computer's screen shows how many players still have bets up.
 
 ## Blackjack table: `blackjack`
 

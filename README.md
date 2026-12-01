@@ -20,7 +20,7 @@ A casino for CC:Tweaked: one bank computer, ATMs, and shared game tables on adva
 
 **If something stops:** everything carries on after a restart. If a screen says an admin is needed, the books didn't add up or a file is damaged, so the program stopped instead of guessing. Don't delete files in `/casino_data`.
 
-**Repo status:** this is **1.0.0**, the first full release. **Only install a 1.0.0 build on a live casino once it's promoted to stable.** To upgrade, follow **[casino/UPGRADE_1.0.0.md](casino/UPGRADE_1.0.0.md)**. The exact 0.8.0 source is this repo's first commit. **[casino/DEPLOYMENT_PLAN.md](casino/DEPLOYMENT_PLAN.md)** explains how releases were designed.
+**Repo status:** this is **1.0.1**, a craps fix for 1.0.0, the first full release. **Only install a build on a live casino once it's promoted to stable.** To upgrade, follow **[casino/UPGRADE_1.0.0.md](casino/UPGRADE_1.0.0.md)**. The exact 0.8.0 source is this repo's first commit. **[casino/DEPLOYMENT_PLAN.md](casino/DEPLOYMENT_PLAN.md)** explains how releases were designed.
 
 **Builds:** every push to `main` that passes all the tests becomes a numbered [release](../../releases), and **nightly** points to it. To point **beta** or **stable** to a build, run the **Promote** workflow with its number. It never rebuilds anything, and refuses a build whose bundle has changed since it was published. The [`channels`](../../tree/channels) branch lists the build each channel uses. **Only use nightly in a test world with its own bank and keys.** Don't delete and recreate the Build workflow: its run number is the build number, so it would start again from 1.
 

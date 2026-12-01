@@ -2,6 +2,26 @@
 
 Each entry lists the files that changed, the computers that need them, and the install disks to remake. If a computer has missed several updates, its newest install disk includes all of them.
 
+## 1.0.1: Craps bets go back to the card when it's ejected
+
+| File (path on the computer) | Change | Computers to update | Install disks to remake |
+|---|---|---|---|
+| `/casino/play/craps.lua` | changed (returns bets that aren't locked when their card leaves) | Craps tables | Craps |
+| `/casino/views/craps.lua` | changed (one new line on the help screen) | Craps tables | Craps |
+| `/casino/version.lua`, `/casino/build.lua` | changed (new version and build numbers) | Bank, every ATM and table, so their builds match | all six |
+
+No files were added or removed. Only craps plays differently.
+
+- **What changed:** when a card leaves a craps table, every bet that **TAKE DOWN** could return goes back to it: place, hardway, don't, odds and one-roll bets, and Come bets that haven't moved to a number yet. Before, they all stayed up. This includes cards taken out by hand or moved to another seat.
+- **Locked bets still stay up:** Pass bets once there's a point, and Come bets that have moved to a number. They still pay the card, even if it's gone. Returning them would let players keep the best part of the bet, then leave for free when the odds turn against them.
+- **When they go back:** straight away during betting. If the card leaves once betting has closed, that roll still counts and the bets go back before the next one. If the Bank is offline, they go back when it's online again. If a drive disconnects, its card doesn't count as ejected. While any of the table's drives are missing, nothing is returned automatically.
+- **When a Craps table first starts on 1.0.1**, players who have already left get their bets that aren't locked back. You don't need to do anything.
+- **To update:** use the Bank's Updates page once this build is on your channel. **Order:** the Bank, then one table you check (a Craps table if you can), then the rest. They restart by themselves. If you use the installer instead, update the Bank first, then every other computer, and reboot each one. From 0.9.0 or older, also follow the 1.0.0 notes and [UPGRADE_1.0.0.md](UPGRADE_1.0.0.md).
+- **Can be undone:** the same as 1.0.0. Saved data hasn't changed, so its versions are still 1.
+- **Needs a newer bank:** no (`minBank` is 0).
+- **Setup and by hand:** from 1.0.0, nothing. Don't run setup again, and leave `config.lua` and `/startup.lua` alone.
+- **Disk-making computer:** only if you use floppies. Run `casino-setup.lua` from the **1.0.1 build's release**, then remake all six disks: Bank, ATM, Roulette, Craps, Blackjack and Slots. Don't use one you built yourself: it's build 0.
+
 ## 1.0.0: Slot machines, and the first full release
 
 This is what changed since 0.9.0 (build 8). Use the build promoted to **stable**, and check that the Bank shows it as 1.0.0. Steps for both upgrades are in [UPGRADE_1.0.0.md](UPGRADE_1.0.0.md).

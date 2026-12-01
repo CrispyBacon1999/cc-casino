@@ -1,5 +1,7 @@
 # Upgrading to 1.0.0
 
+If stable is a newer 1.0.x build, such as 1.0.1, use that one. Wherever this guide says 1.0.0, look for that version instead.
+
 - **From 0.9.0 (build 8, 10 or 12):** use [Update from the Bank](#update-from-the-bank-090).
 - **From 0.8.0:** use [Visit each computer](#visit-each-computer-080). You can skip 0.9.0.
 
