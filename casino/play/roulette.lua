@@ -343,6 +343,8 @@ function Play:betting()
       if next(seat.stakes) then
         any = true
         allReady = allReady and seat.ready
+      elseif t:mayBet(seat) and not t.money:isLate(seat.card.id) then -- a late refund stops that card betting
+        allReady = false
       end
     end
     if not any then
