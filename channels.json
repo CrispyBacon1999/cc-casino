@@ -1,6 +1,6 @@
 {
   "beta": {
-    "build": 13,
+    "build": 17,
     "data": {
       "atm": 1,
       "bank": 1,
@@ -10,9 +10,9 @@
       "slots": 1
     },
     "minBank": 0,
-    "sha256": "f83a5e26b6ea5a95cf2143861deb875ad1e4196b47d70ff5bcb0ce0534fb5a3a",
-    "size": 419888,
-    "version": "1.0.0"
+    "sha256": "1f7bcdc52b338f8fa606ec281067a11ce460a502475ee7e31c66c501af905634",
+    "size": 421242,
+    "version": "1.0.2"
   },
   "nightly": {
     "build": 17,
